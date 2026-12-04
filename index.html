@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Demo funcional del Módulo de Registro de Inventario de Materiales Reciclados (RAEE) de Eco-engine."
+    />
+    <title>Eco-engine · Demo del módulo</title>
+
+    <!-- Bootstrap 5.3.9 (CDN jsDelivr, enlace oficial de getbootstrap.com) -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+      crossorigin="anonymous"
+    />
+    <link href="styles.css" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Aviso permanente: esto es una demostración -->
+    <div class="franja-demo" role="note">
+      <strong>DEMO</strong>
+    </div>
+
+    <!-- Aquí se dibuja cada pantalla (app.js) -->
+    <div id="raiz"></div>
+
+    <!-- Ventana reutilizable: detalle, formularios y confirmaciones -->
+    <div
+      class="modal fade"
+      id="modal"
+      tabindex="-1"
+      aria-labelledby="modalTitulo"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered" id="modalDialogo"></div>
+    </div>
+
+    <!-- Avisos breves -->
+    <div
+      class="toast-container position-fixed bottom-0 end-0 p-3"
+      id="avisos"
+      aria-live="polite"
+    ></div>
+
+    <noscript>
+      <p style="padding: 2rem; text-align: center">
+        Esta demo necesita JavaScript activado.
+      </p>
+    </noscript>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+      crossorigin="anonymous"
+    ></script>
+    <script src="app.js"></script>
+  </body>
+</html>
