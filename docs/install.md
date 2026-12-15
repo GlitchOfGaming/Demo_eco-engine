@@ -8,7 +8,7 @@ La demo **no necesita instalación**: no usa XAMPP, PHP, MariaDB ni Python. Solo
 
 - Google Chrome, Microsoft Edge o Mozilla Firefox, en una versión reciente.
 - Conexión a internet la primera vez que se abre (para Bootstrap 5.3.9).
-- Los seis archivos en **la misma carpeta**:
+- Los archivos en **la misma carpeta** (solo los tres primeros son necesarios para que funcione):
 
 ```
 demo/
@@ -17,7 +17,9 @@ demo/
 ├── app.js
 ├── README.md
 ├── install.md
-└── MAPA.md
+├── MAPA.md
+├── ARQUITECTURA.md
+└── .gitattributes
 ```
 
 ## Opción 1: doble clic (la más rápida)
@@ -70,7 +72,7 @@ Otra forma es borrar los datos del sitio en el navegador: **F12 › Application 
 | Qué pasa | Causa | Solución |
 |---|---|---|
 | La página se ve sin estilos y los botones no responden | No cargó Bootstrap: sin internet o con el CDN bloqueado | Conéctese a internet y recargue con **Ctrl + F5** |
-| Aparece en blanco | JavaScript desactivado o falta `app.js` en la carpeta | Active JavaScript y revise que estén los cinco archivos |
+| Aparece en blanco | JavaScript desactivado o falta `app.js` en la carpeta | Active JavaScript y revise que estén `index.html`, `styles.css` y `app.js` juntos |
 | Los cambios no se guardan al cerrar | Navegación privada o almacenamiento bloqueado | Use una ventana normal. En privado la demo funciona, pero se reinicia al cerrar |
 | "Ver PDF" muestra un aviso en lugar del archivo | Es un documento de ejemplo, o se recargó la página | En la demo los PDF solo se abren en la misma sesión en que se cargaron |
 | Datos distintos en otro equipo o navegador | Cada navegador guarda su propia copia | Es lo esperado en la demo. El módulo real usa una sola base de datos |

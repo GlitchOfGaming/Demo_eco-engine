@@ -4,7 +4,7 @@ Ruta de mantenimiento de la demo. Explica **qué hace cada archivo, cada objeto,
 
 > **Cómo usar este mapa**
 > 1. Busque lo que quiere cambiar en [Guía rápida de mantenimiento](#9-guía-rápida-de-mantenimiento-si-quiero-toco).
-> 2. Abra el archivo indicado y busque el nombre con **Ctrl + F**. Los números de línea son de referencia (versión del 14/12/2026) y se mueven cuando se edita el código; el nombre de la función no.
+> 2. Abra el archivo indicado y busque el nombre con **Ctrl + F**. Los números de línea son de referencia (versión del 15/12/2026) y se mueven cuando se edita el código; el nombre de la función no.
 > 3. Después de cambiar, recorra la [lista de pruebas](#10-lista-de-pruebas-después-de-un-cambio).
 
 ---
@@ -243,6 +243,7 @@ La sesión es `{ id, version, inicio, actividad }`: el usuario, la versión de s
 | `cerrarSesion()` | Cierre normal: `cerrarSesionPor("cerrada")` |
 | `leerIntentos()`, `tiempoBloqueado(correo)` | Intentos guardados y tiempo que le queda al bloqueo de un correo |
 | `registrarFallo(correo)` | Suma un fallo; al quinto dentro de 15 minutos bloquea el correo 15 minutos (hallazgo H4) |
+| `mostrarBloqueo(formulario, correo, restante)` | Dentro de `vistaAcceso`: muestra «Demasiados intentos fallidos…» con el botón **Desbloquear ahora (solo en la demo)**, desde el quinto fallo |
 | `limpiarIntentos(correo)` | Borra los fallos de un correo (o de todos si no se indica) |
 | `mensajeBloqueo(ms)` | "Demasiados intentos fallidos. Espere N minutos e intente de nuevo." |
 

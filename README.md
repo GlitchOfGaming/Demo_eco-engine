@@ -16,6 +16,8 @@ Demostración navegable del **Módulo de Registro de Inventario de Materiales Re
 | `README.md` | Este documento |
 | `install.md` | Cómo abrir la demo, paso a paso |
 | `MAPA.md` | Mapa del código para mantener la demo |
+| `ARQUITECTURA.md` | Arquitectura del módulo real (frontend, API en PHP, MariaDB, seguridad e instalador), para el jurado |
+| `.gitattributes` | Normaliza los fines de línea al subir la demo a Git |
 
 ## Cuentas de la demo
 
@@ -28,7 +30,7 @@ En el inicio de sesión, elija el rol con el panel verde (en el teléfono, con e
 
 Estas cuentas **solo existen en la demo**. La contraseña cumple la misma política del módulo real (mayúscula, minúscula, número y símbolo). En el módulo real, cada instalación define sus propias contraseñas.
 
-## Novedades de esta versión (14/12/2026)
+## Novedades de esta versión (15/12/2026)
 
 - **Inicio de sesión igual al módulo real**: un formulario por rol con la cortina verde que se desliza, botón para ver la contraseña y aviso de Bloq Mayús.
 - **Seguridad que se puede probar**: límite de 5 intentos fallidos, avisos de sesión expirada, usuario desactivado y contraseña cambiada, y **Cambiar contraseña** con su política.

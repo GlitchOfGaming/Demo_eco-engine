@@ -930,6 +930,16 @@
       const botonVer = $(".boton-ver", formulario);
       const contador = $(".contador-intentos", formulario);
 
+      /** Aviso de bloqueo (H4), con el atajo de la demo para no esperar 15 minutos en una presentación. */
+      const mostrarBloqueo = (formulario, direccion, restante) => {
+        mostrarAlerta(formulario, `${escapar(mensajeBloqueo(restante))}
+          <div><button type="button" class="btn btn-eco-secundario" data-desbloquear>Desbloquear ahora (solo en la demo)</button></div>`);
+        $("[data-desbloquear]", formulario).addEventListener("click", () => {
+          limpiarIntentos(direccion);
+          mostrarAlerta(formulario, "Correo desbloqueado. En el módulo real hay que esperar los 15 minutos.", "success");
+        });
+      };
+
       formulario.addEventListener("submit", (evento) => {
         evento.preventDefault();
         $(".acceso-alerta", formulario).hidden = true;
@@ -945,12 +955,7 @@
         // 1) Bloqueo por intentos fallidos: se revisa antes que la contraseña (H4)
         const restante = tiempoBloqueado(direccion);
         if (restante > 0) {
-          mostrarAlerta(formulario, `${escapar(mensajeBloqueo(restante))}
-            <div><button type="button" class="btn btn-eco-secundario" data-desbloquear>Desbloquear ahora (solo en la demo)</button></div>`);
-          $("[data-desbloquear]", formulario).addEventListener("click", () => {
-            limpiarIntentos(direccion);
-            mostrarAlerta(formulario, "Correo desbloqueado. En el módulo real hay que esperar los 15 minutos.", "success");
-          });
+          mostrarBloqueo(formulario, direccion, restante);
           clave.value = "";
           return;
         }
@@ -960,7 +965,7 @@
         if (!cuenta || cuenta.clave !== clave.value) {
           const fallos = registrarFallo(direccion);
           if (fallos >= MAX_FALLOS) {
-            mostrarAlerta(formulario, escapar(mensajeBloqueo(BLOQUEO)));
+            mostrarBloqueo(formulario, direccion, BLOQUEO);
           } else {
             mostrarAlerta(formulario, "Correo o contraseña incorrectos.");
             contador.textContent = `Demo: ${fallos} de ${MAX_FALLOS} intentos fallidos. Al llegar a ${MAX_FALLOS}, el correo se bloquea 15 minutos.`;

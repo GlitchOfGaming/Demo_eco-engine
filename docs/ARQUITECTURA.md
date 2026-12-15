@@ -6,7 +6,7 @@
 
 ## 1. Resumen
 
-> Actualizado el 14/12/2026: incluye las correcciones de la auditoría de seguridad (H1 a H8), la migración 014 y el instalador `instalar.bat`.
+> Actualizado el 15/12/2026: incluye las correcciones de la auditoría de seguridad (H1 a H8), la migración 014 y el instalador `instalar.bat`.
 
 Eco-engine sigue una arquitectura **Frontend + API**. El frontend son páginas HTML con JavaScript que se ejecutan en el navegador y piden los datos a una **API REST en PHP**, que siempre responde en JSON. La API está organizada en capas al estilo **MVC**: rutas, controladores, validadores, servicios y modelos. Debajo hay una base **MariaDB**. Todo corre en un solo servidor Apache (XAMPP), así que el frontend y la API comparten el mismo origen y no hace falta configurar CORS.
 
