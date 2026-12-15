@@ -9,6 +9,10 @@
  *   - Inventario con clasificación categoría › subcategoría › tipo.
  *   - Movimientos: entradas (por recepción) y salidas con control de stock.
  *   - Catálogos y reglas de documentos (solo Administrador).
+ *   - Seguridad del módulo real: límite de intentos de inicio de sesión,
+ *     sesión que se revalida, cambio de contraseña con su política y
+ *     trazabilidad de bajas (quién y cuándo).
+ *   - Página «Avances del proyecto» para presentar el trabajo realizado.
  *
  * Diferencia con el módulo real: no hay servidor ni base de datos. Los datos
  * se guardan en el navegador (localStorage) y los PDF solo en memoria.
@@ -20,18 +24,39 @@
   // Constantes
   // ===================================================================
 
-  const CLAVE_DATOS = "eco-engine-demo:datos:v1";
+  const CLAVE_DATOS = "eco-engine-demo:datos:v2";
+  const VERSION_DATOS = 2;
   const CLAVE_SESION = "eco-engine-demo:sesion";
+  const CLAVE_INTENTOS = "eco-engine-demo:intentos";
+  const CLAVE_ROL = "eco-engine-demo:rol-acceso";
   const ADMIN = "Administrador";
   const OPERADOR = "Operador/Almacenero";
   const ESTADOS = { disponible: "Disponible", clasificado: "Clasificado", procesado: "Procesado" };
   const TAMANO_MAXIMO_PDF = 5 * 1024 * 1024;
   const POR_PAGINA = 10;
 
+  /** Mismos límites que el módulo real (backend/config/config.php y .env). */
+  const MINUTO = 60 * 1000;
+  const INACTIVIDAD_MAXIMA = 30 * MINUTO; // SESSION_LIFETIME=30
+  const DURACION_MAXIMA_SESION = 8 * 60 * MINUTO; // Session::DURACION_MAXIMA_SEGUNDOS
+  const MAX_FALLOS = 5; // max_fallos_cuenta
+  const VENTANA_FALLOS = 15 * MINUTO; // ventana_minutos
+  const BLOQUEO = 15 * MINUTO; // bloqueo_minutos
+  const CLAVE_DEMO = "Demo-2026"; // cumple la política: mayúscula, minúscula, número y símbolo
+
+  /** Política de contraseñas (igual a AuthValidator.php y layout.js del módulo real). */
+  const REQUISITOS_CLAVE = [
+    { id: "largo", texto: "Al menos 8 caracteres", cumple: (c) => c.length >= 8 },
+    { id: "mayuscula", texto: "Una letra mayúscula", cumple: (c) => /\p{Lu}/u.test(c) },
+    { id: "minuscula", texto: "Una letra minúscula", cumple: (c) => /\p{Ll}/u.test(c) },
+    { id: "numero", texto: "Un número", cumple: (c) => /[0-9]/.test(c) },
+    { id: "simbolo", texto: "Un símbolo (* # @ $ !)", cumple: (c) => /[^\p{L}0-9\s]/u.test(c) },
+  ];
+
   /** Cuentas de la demo (no son las del módulo real). */
   const CUENTAS_DEMO = [
-    { id: 1, nombre: "Administrador del módulo", correo: "admin@ecoengine.local", clave: "Demo2026", rol: ADMIN },
-    { id: 2, nombre: "Operador de almacén", correo: "operador@ecoengine.local", clave: "Demo2026", rol: OPERADOR },
+    { id: 1, nombre: "Administrador del módulo", correo: "admin@ecoengine.local", rol: ADMIN },
+    { id: 2, nombre: "Operador de almacén", correo: "operador@ecoengine.local", rol: OPERADOR },
   ];
 
   /** PDF cargados en esta sesión del navegador: id_documento → URL temporal. */
@@ -61,6 +86,10 @@
     cerrar: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     volver: svg('<path d="M15 6l-6 6 6 6"/>'),
     candado: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    escudo: svg('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>'),
+    almacen: svg('<path d="M3 9l9-5 9 5v10H3z"/><path d="M7 19v-6h10v6M7 16h10"/>'),
+    sobre: svg('<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>'),
+    avances: svg('<path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/>'),
   };
 
   // ===================================================================
@@ -151,7 +180,7 @@
 
   function cargarDatos() {
     const guardado = leer(CLAVE_DATOS);
-    if (guardado?.version === 1) {
+    if (guardado?.version === VERSION_DATOS) {
       bd = guardado;
     } else {
       crearDatosIniciales();
@@ -160,9 +189,10 @@
 
   function crearDatosIniciales() {
     bd = {
-      version: 1,
+      version: VERSION_DATOS,
       secuencias: {},
-      usuarios: CUENTAS_DEMO.map(({ clave, ...u }) => ({ ...u, activo: 1 })),
+      // clave_version cambia con cada cambio de contraseña: invalida las sesiones abiertas (H2)
+      usuarios: CUENTAS_DEMO.map((u) => ({ ...u, clave: CLAVE_DEMO, clave_version: 0, activo: 1 })),
       categorias: [], subcategorias: [], tipos: [], unidades: [], procedencias: [], documentos: [], reglas: [],
       recepciones: [], materiales: [], movimientos: [],
     };
@@ -284,6 +314,9 @@
     registrarSalida({ id_registro: material("Baterías de litio"), cantidad: 10, destino: "Gestor ambiental autorizado", observacion: "Guía de despacho n.º 9045" }, buscarPorId("usuarios", 2), hace(1, 16));
     registrarSalida({ id_registro: material("Computadoras de escritorio"), cantidad: 6, destino: "Reutilización interna", observacion: "" }, buscarPorId("usuarios", 2), hace(0, 9));
 
+    // Una baja de ejemplo, con quién y cuándo (migración 014)
+    darDeBaja(buscarPorId("materiales", material("Impresoras")), buscarPorId("usuarios", 1), hace(1, 11));
+
     guardar();
   }
 
@@ -301,7 +334,8 @@
   function detalleMaterial(registro) {
     const { tipo, subcategoria, categoria } = clasificacionDe(registro.id_tipo);
     const unidad = buscarPorId("unidades", registro.id_unidad);
-    return { ...registro, tipo, subcategoria, categoria, unidad, usuario: buscarPorId("usuarios", registro.id_usuario) };
+    const usuarioBaja = registro.id_usuario_baja ? buscarPorId("usuarios", registro.id_usuario_baja) : null;
+    return { ...registro, tipo, subcategoria, categoria, unidad, usuario: buscarPorId("usuarios", registro.id_usuario), usuarioBaja };
   }
 
   /** Documentos que exigen las reglas activas para una procedencia. */
@@ -439,25 +473,119 @@
     return { movimiento, registro };
   }
 
+  /** Baja lógica: el registro se conserva con quién lo dio de baja y cuándo. */
+  function darDeBaja(registro, usuario, fecha = new Date()) {
+    registro.activo = 0;
+    registro.fecha_baja = fecha.toISOString();
+    registro.id_usuario_baja = usuario.id;
+  }
+  function reactivarMaterial(registro) {
+    registro.activo = 1;
+    registro.fecha_baja = null;
+    registro.id_usuario_baja = null;
+  }
+
   // ===================================================================
   // Sesión
   // ===================================================================
 
+  // La sesión guarda el usuario, la versión de su contraseña y las horas de
+  // inicio y de última actividad. En cada acción se revalida, como hace
+  // AuthMiddleware.php en el módulo real (hallazgo H2).
+
+  function leerSesion() {
+    return leer(CLAVE_SESION, "sesion") ?? sesionMemoria;
+  }
+  function guardarSesion(sesion) {
+    sesionMemoria = sesion;
+    if (sesion) escribir(CLAVE_SESION, sesion, "sesion");
+    else borrar(CLAVE_SESION, "sesion");
+  }
+
+  /** Devuelve { usuario } si la sesión sigue válida, o { motivo } si debe cerrarse. */
+  function revisarSesion() {
+    const sesion = leerSesion();
+    if (!sesion?.id) return { usuario: null };
+    const usuario = buscarPorId("usuarios", sesion.id);
+    const ahora = Date.now();
+    if (!usuario || !usuario.activo) return { motivo: "revocada" };
+    if (usuario.clave_version !== sesion.version) return { motivo: "credencial" };
+    if (ahora - sesion.actividad > INACTIVIDAD_MAXIMA || ahora - sesion.inicio > DURACION_MAXIMA_SESION) return { motivo: "expirada" };
+    sesion.actividad = ahora;
+    guardarSesion(sesion);
+    return { usuario: { ...usuario, esAdministrador: usuario.rol === ADMIN } };
+  }
+
   function usuarioActual() {
-    const id = leer(CLAVE_SESION, "sesion") ?? sesionMemoria;
-    const usuario = id ? buscarPorId("usuarios", id) : null;
-    return usuario ? { ...usuario, esAdministrador: usuario.rol === ADMIN } : null;
+    return revisarSesion().usuario ?? null;
   }
+
   function iniciarSesion(usuario) {
-    sesionMemoria = usuario.id;
-    escribir(CLAVE_SESION, usuario.id, "sesion");
+    const ahora = Date.now();
+    guardarSesion({ id: usuario.id, version: usuario.clave_version, inicio: ahora, actividad: ahora });
   }
-  function cerrarSesion() {
-    sesionMemoria = null;
-    borrar(CLAVE_SESION, "sesion");
-    location.hash = "#/";
+
+  /** Cierra la sesión y vuelve al inicio de sesión con el aviso del motivo. */
+  function cerrarSesionPor(motivo) {
+    guardarSesion(null);
+    let extra = "";
+    // Simulación de "usuario desactivado": se reactiva para poder seguir probando
+    if (motivo === "revocada" && bd.reactivarTrasSimulacion) {
+      const usuario = buscarPorId("usuarios", bd.reactivarTrasSimulacion);
+      if (usuario) usuario.activo = 1;
+      delete bd.reactivarTrasSimulacion;
+      guardar();
+      extra = "&demo=1";
+    }
+    if (motivo === "credencial" && bd.simulacionCredencial) {
+      delete bd.simulacionCredencial;
+      guardar();
+      extra = "&demo=1";
+    }
+    if (elementoModal().classList.contains("show")) cerrarModal();
+    $("#avisos").innerHTML = ""; // quita los avisos de la sesión anterior
+    history.replaceState(null, "", `#/?sesion=${motivo}${extra}`);
     render();
   }
+
+  function cerrarSesion() {
+    cerrarSesionPor("cerrada");
+  }
+
+  // ---- Límite de intentos (hallazgo H4, igual a LimiteIntentos.php) ----
+
+  function leerIntentos() {
+    return leer(CLAVE_INTENTOS) ?? {};
+  }
+  /** Milisegundos que le quedan al bloqueo de un correo (0 si no está bloqueado). */
+  function tiempoBloqueado(correo) {
+    const registro = leerIntentos()[correo];
+    return registro?.bloqueado_hasta ? Math.max(0, registro.bloqueado_hasta - Date.now()) : 0;
+  }
+  /** Suma un fallo. Devuelve cuántos fallos lleva dentro de la ventana. */
+  function registrarFallo(correo) {
+    const intentos = leerIntentos();
+    const ahora = Date.now();
+    const registro = intentos[correo] ?? { fallos: [] };
+    registro.fallos = registro.fallos.filter((t) => ahora - t < VENTANA_FALLOS);
+    registro.fallos.push(ahora);
+    if (registro.fallos.length >= MAX_FALLOS) {
+      registro.bloqueado_hasta = ahora + BLOQUEO;
+      registro.fallos = [];
+    }
+    intentos[correo] = registro;
+    escribir(CLAVE_INTENTOS, intentos);
+    return registro.bloqueado_hasta > ahora ? MAX_FALLOS : registro.fallos.length;
+  }
+  function limpiarIntentos(correo) {
+    const intentos = leerIntentos();
+    if (correo) delete intentos[correo];
+    escribir(CLAVE_INTENTOS, correo ? intentos : {});
+  }
+  const mensajeBloqueo = (ms) => {
+    const minutos = Math.ceil(ms / MINUTO);
+    return `Demasiados intentos fallidos. Espere ${minutos} ${minutos === 1 ? "minuto" : "minutos"} e intente de nuevo.`;
+  };
 
   // ===================================================================
   // Avisos, ventanas y confirmaciones
@@ -578,13 +706,20 @@
   }
 
   function render() {
-    const usuario = usuarioActual();
-    if (!usuario) {
-      vistaAcceso();
+    const { partes, parametros } = rutaActual();
+    const revision = revisarSesion();
+    if (revision.motivo) {
+      cerrarSesionPor(revision.motivo);
       return;
     }
-    const { partes, parametros } = rutaActual();
+    const usuario = revision.usuario;
     const [pagina = "inicio", detalle] = partes;
+    if (!usuario) {
+      // "Avances" también se puede ver sin iniciar sesión (para el público)
+      if (pagina === "avances") vistaAvancesPublica();
+      else vistaAcceso(parametros);
+      return;
+    }
 
     const vistas = {
       inicio: () => vistaInicio(usuario),
@@ -593,6 +728,7 @@
       inventario: () => vistaInventario(usuario, parametros),
       movimientos: () => vistaMovimientos(usuario, parametros),
       catalogos: () => (usuario.esAdministrador ? vistaCatalogos(usuario, detalle) : vistaRestringida()),
+      avances: () => vistaAvances(usuario),
     };
     const menu = pagina === "comprobante" ? "recepciones" : pagina;
     pintarEstructura(usuario, vistas[pagina] ? menu : "inicio");
@@ -607,6 +743,7 @@
       ["inventario", "Inventario", ICONO.inventario],
       ["movimientos", "Movimientos", ICONO.movimientos],
       ...(usuario.esAdministrador ? [["catalogos", "Catálogos", ICONO.catalogos]] : []),
+      ["avances", "Avances", ICONO.avances],
     ];
     const iniciales = usuario.nombre.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
     $("#raiz").innerHTML = `
@@ -627,6 +764,7 @@
                 <span><span class="usuario-nombre">${escapar(usuario.nombre)}</span><span class="usuario-rol">${usuario.rol}</span></span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
+                <li><button class="dropdown-item" type="button" data-menu="clave">Cambiar contraseña</button></li>
                 <li><button class="dropdown-item" type="button" data-menu="restablecer">Restablecer datos de la demo</button></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button class="dropdown-item" type="button" data-menu="salir">Cerrar sesión</button></li>
@@ -638,16 +776,21 @@
       <main class="container-xl contenido-app" id="vista"></main>`;
 
     $('[data-menu="salir"]').addEventListener("click", cerrarSesion);
+    $('[data-menu="clave"]').addEventListener("click", () => abrirCambioClave(usuario));
     $('[data-menu="restablecer"]').addEventListener("click", async () => {
       const ok = await confirmar({
         titulo: "Restablecer la demo",
-        mensaje: "Se borrarán las recepciones, movimientos y cambios de catálogos hechos en este navegador y se cargarán de nuevo los datos de ejemplo.",
+        mensaje: `Se borrarán las recepciones, movimientos y cambios de catálogos hechos en este navegador y se cargarán de nuevo los datos de ejemplo. Las contraseñas vuelven a ser <code>${CLAVE_DEMO}</code> y se desbloquean los intentos de inicio de sesión.`,
         textoAceptar: "Restablecer", peligro: true,
       });
       if (!ok) return;
       pdfEnMemoria.forEach((url) => URL.revokeObjectURL(url));
       pdfEnMemoria.clear();
       crearDatosIniciales();
+      limpiarIntentos();
+      // La sesión actual sigue abierta con la contraseña restablecida
+      const sesion = leerSesion();
+      if (sesion) guardarSesion({ ...sesion, version: buscarPorId("usuarios", sesion.id).clave_version });
       notificar("Se restablecieron los datos de ejemplo.");
       location.hash = "#/inicio";
       render();
@@ -660,88 +803,219 @@
   // Vista: inicio de sesión
   // ===================================================================
 
-  function vistaAcceso() {
-    $("#raiz").innerHTML = `
-      <div class="acceso">
-        <section class="acceso-marca">
-          <span class="marca"><span class="marca-icono">${ICONO.hoja}</span>Eco-engine</span>
-          <div>
-            <h2 class="acceso-titulo">Inventario de materiales reciclados con trazabilidad completa.</h2>
-            <p class="acceso-texto">Registre cada entrega de RAEE con su documento de respaldo, controle el stock y sepa siempre de dónde vino cada material.</p>
-            <ul class="acceso-lista">
-              <li>Clasificación en tres niveles: categoría, subcategoría y tipo de material.</li>
-              <li>Documentos PDF exigidos según la procedencia y la peligrosidad.</li>
-              <li>Comprobante de recepción con código único REC-AAAA-NNNNNN.</li>
-              <li>Entradas y salidas con control de stock e historial.</li>
-            </ul>
+  /** Avisos que llegan al inicio de sesión (#/?sesion=...), como en login.js. */
+  const MENSAJES_SESION = {
+    expirada: { tipo: "info", texto: "La sesión expiró. Ingrese nuevamente." },
+    revocada: { tipo: "warning", texto: "Su usuario ya no tiene acceso al módulo. Comuníquese con el Administrador." },
+    credencial: { tipo: "warning", texto: "Su contraseña cambió. Ingrese con la nueva contraseña." },
+    cerrada: { tipo: "success", texto: "Sesión cerrada correctamente." },
+    intentos: { tipo: "info", texto: `Prueba del límite de intentos: escriba una contraseña incorrecta ${MAX_FALLOS} veces seguidas.` },
+  };
+  /** Nota adicional cuando el aviso viene de una simulación de la página Avances. */
+  const NOTAS_SIMULACION = {
+    revocada: "Simulación: en la demo el usuario se reactivó solo para que pueda seguir probando.",
+    credencial: "Simulación: la contraseña no cambió, ingrese con la misma de siempre.",
+  };
+  const ROLES_ACCESO = { admin: ADMIN, operador: OPERADOR };
+
+  /** Formulario de un rol (mismo marcado que frontend/public/index.html). */
+  function formularioRol(clave) {
+    const admin = clave === "admin";
+    return `
+      <section class="acceso-lado" data-lado="${clave}" aria-labelledby="titulo-${clave}">
+        <form class="acceso-formulario" data-rol="${admin ? ADMIN : OPERADOR}" novalidate>
+          <div class="acceso-rol-icono">${admin ? ICONO.escudo : ICONO.almacen}</div>
+          <h2 class="acceso-titulo" id="titulo-${clave}">${admin ? ADMIN : OPERADOR}</h2>
+          <p class="acceso-subtitulo">${admin ? "Configuración de catálogos, reglas de documentos y reportes." : "Recepciones, salidas y control diario del inventario."}</p>
+          <div class="alert acceso-alerta" role="alert" hidden></div>
+          <div class="mb-3">
+            <label for="correo-${clave}" class="form-label">Correo electrónico</label>
+            <div class="campo-icono">${ICONO.sobre}
+              <input type="email" id="correo-${clave}" name="correo" class="form-control" placeholder="usuario@ecoengine.local" autocomplete="username" maxlength="100" required>
+              <div class="invalid-feedback"></div>
+            </div>
           </div>
-          <p class="acceso-pie">Módulo de Registro de Inventario de Materiales Reciclados</p>
-        </section>
-
-        <section class="acceso-formulario">
-          <form class="acceso-tarjeta" id="formAcceso" novalidate>
-            <h1>Iniciar sesión</h1>
-            <p class="text-secondary mb-4">Elija un rol para probar la demo.</p>
-
-            <div class="roles-demo" role="group" aria-label="Rol de la demo">
-              ${CUENTAS_DEMO.map((c) => `
-                <button type="button" class="rol-demo" data-correo="${c.correo}">
-                  <strong>${c.rol === ADMIN ? "Administrador" : "Operador"}</strong>
-                  <span>${c.rol === ADMIN ? "Acceso completo y catálogos" : "Recepciones, inventario y salidas"}</span>
-                </button>`).join("")}
+          <div class="mb-2">
+            <label for="clave-${clave}" class="form-label">Contraseña</label>
+            <div class="campo-icono">${ICONO.candado}
+              <input type="password" id="clave-${clave}" name="clave" class="form-control con-boton" placeholder="Su contraseña" autocomplete="current-password" maxlength="72" required>
+              <button type="button" class="boton-ver" aria-label="Mostrar contraseña" aria-pressed="false">${ICONO.ver}</button>
+              <div class="invalid-feedback"></div>
             </div>
+            <div class="form-text aviso-mayusculas" hidden>Bloq Mayús está activado.</div>
+            <div class="contador-intentos" hidden></div>
+          </div>
+          <p class="acceso-ayuda">${admin ? "¿Olvidó su contraseña? Comuníquese con el personal técnico del módulo." : "¿Olvidó su contraseña? Solicite al Administrador del módulo que la restablezca."}</p>
+          <button type="submit" class="btn btn-eco w-100 py-2">Iniciar sesión</button>
+        </form>
+      </section>`;
+  }
 
-            <div class="alert alert-danger py-2" id="errorAcceso" role="alert" hidden></div>
-
-            <div class="mb-3">
-              <label for="correo" class="form-label">Correo</label>
-              <input type="email" id="correo" name="correo" class="form-control" autocomplete="username" required>
+  function vistaAcceso(parametros = new URLSearchParams()) {
+    const pistas = `<svg class="cortina-pistas" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-10 70 H120 L150 100 H260 L290 70 H410"/><path d="M-10 150 H60 L90 180 H210"/>
+          <path d="M410 220 H330 L300 250 H180 L150 280 H40"/><path d="M-10 360 H90 L120 330 H250 L280 360 H410"/>
+          <path d="M410 450 H300 L270 480 H130"/><path d="M330 -10 V40 L300 70"/></g>
+        <g fill="currentColor"><circle cx="210" cy="180" r="4"/><circle cx="40" cy="280" r="4"/><circle cx="130" cy="480" r="4"/><circle cx="300" cy="70" r="4"/><circle cx="180" cy="250" r="3"/></g>
+      </svg>`;
+    $("#raiz").innerHTML = `
+      <main class="acceso">
+        <div class="acceso-tarjeta" id="tarjetaAcceso" data-rol="admin">
+          <div class="acceso-selector" role="group" aria-label="Rol con el que desea ingresar">
+            <button type="button" class="selector-opcion" data-cambiar-rol="admin" aria-pressed="true">Administrador</button>
+            <button type="button" class="selector-opcion" data-cambiar-rol="operador" aria-pressed="false">Operador/Almacenero</button>
+          </div>
+          ${formularioRol("admin")}
+          ${formularioRol("operador")}
+          <aside class="acceso-cortina" aria-label="Cambiar de rol">
+            ${pistas}
+            <div class="cortina-marca"><span class="marca-icono cortina-logo">${ICONO.hoja}</span><span>Eco-engine</span></div>
+            <div class="cortina-vista" data-vista="admin">
+              <h3 class="cortina-titulo">¿Trabaja en el almacén?</h3>
+              <p class="cortina-texto">Registre las recepciones de material con su documento de respaldo y controle las salidas del inventario.</p>
+              <button type="button" class="btn btn-cortina" data-cambiar-rol="operador">Ingresar como Operador/Almacenero</button>
             </div>
-            <div class="mb-4">
-              <label for="clave" class="form-label">Contraseña</label>
-              <input type="password" id="clave" name="clave" class="form-control" autocomplete="current-password" required>
+            <div class="cortina-vista" data-vista="operador">
+              <h3 class="cortina-titulo">¿Administra el módulo?</h3>
+              <p class="cortina-texto">Configure la clasificación de los RAEE, las procedencias y los documentos que se exigen en cada recepción.</p>
+              <button type="button" class="btn btn-cortina" data-cambiar-rol="admin">Ingresar como Administrador</button>
             </div>
-            <button type="submit" class="btn btn-eco w-100 py-2">Ingresar</button>
+            <p class="cortina-pie">Inventario y trazabilidad de RAEE</p>
+          </aside>
+        </div>
 
-            <p class="credenciales mb-0">
-              Cuentas de la demo (solo funcionan aquí):<br>
-              <code>admin@ecoengine.local</code> · <code>operador@ecoengine.local</code><br>
-              Contraseña de ambas: <code>Demo2026</code>
-            </p>
-          </form>
-        </section>
-      </div>`;
+        <div class="acceso-demo" role="note">
+          <span><strong>Cuentas de la demo:</strong> <code>admin@ecoengine.local</code> · <code>operador@ecoengine.local</code> · contraseña <code>${CLAVE_DEMO}</code>
+            <button type="button" class="btn-enlace" data-rellenar>Rellenar</button></span>
+          <a class="btn btn-eco-secundario" href="#/avances">${ICONO.avances} Ver los avances del proyecto</a>
+        </div>
+        <p class="acceso-pie">Acceso exclusivo para el personal autorizado de <span class="text-nowrap">Eco-engine</span>.</p>
+      </main>`;
 
-    const formulario = $("#formAcceso");
-    $$(".rol-demo").forEach((boton) =>
-      boton.addEventListener("click", () => {
-        $$(".rol-demo").forEach((b) => b.classList.toggle("elegido", b === boton));
-        formulario.correo.value = boton.dataset.correo;
-        formulario.clave.value = "Demo2026";
-        formulario.querySelector("[type=submit]").focus();
-      }),
-    );
+    const tarjeta = $("#tarjetaAcceso");
+    const formularioDe = (clave) => $(`.acceso-lado[data-lado="${clave}"] form`, tarjeta);
 
-    formulario.addEventListener("submit", (evento) => {
-      evento.preventDefault();
-      const correo = formulario.correo.value.trim().toLowerCase();
-      const cuenta = CUENTAS_DEMO.find((c) => c.correo === correo && c.clave === formulario.clave.value);
-      const error = $("#errorAcceso");
-      if (!correo || !formulario.clave.value) {
-        error.textContent = "Escriba su correo y su contraseña.";
-        error.hidden = false;
-        return;
-      }
-      if (!cuenta) {
-        error.textContent = "Correo o contraseña incorrectos.";
-        error.hidden = false;
-        return;
-      }
-      iniciarSesion(cuenta);
-      if (!location.hash || location.hash === "#/") location.hash = "#/inicio";
-      render();
-      notificar(`Bienvenido, ${cuenta.nombre}.`, "info");
+    function cambiarRol(clave, enfocar = true) {
+      if (!ROLES_ACCESO[clave]) return;
+      tarjeta.dataset.rol = clave;
+      $$(".acceso-lado", tarjeta).forEach((lado) => { lado.inert = lado.dataset.lado !== clave; });
+      $$(".selector-opcion", tarjeta).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cambiarRol === clave)));
+      escribir(CLAVE_ROL, clave);
+      if (enfocar) setTimeout(() => formularioDe(clave).correo.focus(), 350);
+    }
+    $$("[data-cambiar-rol]").forEach((b) => b.addEventListener("click", () => cambiarRol(b.dataset.cambiarRol)));
+
+    const mostrarAlerta = (formulario, html, tipo = "danger") => {
+      const alerta = $(".acceso-alerta", formulario);
+      alerta.className = `alert alert-${tipo} acceso-alerta`;
+      alerta.innerHTML = html;
+      alerta.hidden = false;
+    };
+    const marcar = (campo, mensaje) => {
+      campo.classList.add("is-invalid");
+      campo.parentElement.querySelector(".invalid-feedback").textContent = mensaje;
+    };
+
+    $("[data-rellenar]").addEventListener("click", () => {
+      const formulario = formularioDe(tarjeta.dataset.rol);
+      formulario.correo.value = tarjeta.dataset.rol === "admin" ? CUENTAS_DEMO[0].correo : CUENTAS_DEMO[1].correo;
+      formulario.clave.value = CLAVE_DEMO;
+      $$(".is-invalid", formulario).forEach((c) => c.classList.remove("is-invalid"));
+      formulario.querySelector("[type=submit]").focus();
     });
+
+    $$(".acceso-formulario", tarjeta).forEach((formulario) => {
+      const { correo, clave } = formulario;
+      const botonVer = $(".boton-ver", formulario);
+      const contador = $(".contador-intentos", formulario);
+
+      formulario.addEventListener("submit", (evento) => {
+        evento.preventDefault();
+        $(".acceso-alerta", formulario).hidden = true;
+        contador.hidden = true;
+        [correo, clave].forEach((c) => c.classList.remove("is-invalid"));
+        const direccion = correo.value.trim().toLowerCase();
+        let valido = true;
+        if (!direccion) { marcar(correo, "Ingrese su correo electrónico."); valido = false; }
+        else if (!correo.checkValidity()) { marcar(correo, "El correo electrónico no tiene un formato válido."); valido = false; }
+        if (!clave.value) { marcar(clave, "Ingrese su contraseña."); valido = false; }
+        if (!valido) { $(".is-invalid", formulario).focus(); return; }
+
+        // 1) Bloqueo por intentos fallidos: se revisa antes que la contraseña (H4)
+        const restante = tiempoBloqueado(direccion);
+        if (restante > 0) {
+          mostrarAlerta(formulario, `${escapar(mensajeBloqueo(restante))}
+            <div><button type="button" class="btn btn-eco-secundario" data-desbloquear>Desbloquear ahora (solo en la demo)</button></div>`);
+          $("[data-desbloquear]", formulario).addEventListener("click", () => {
+            limpiarIntentos(direccion);
+            mostrarAlerta(formulario, "Correo desbloqueado. En el módulo real hay que esperar los 15 minutos.", "success");
+          });
+          clave.value = "";
+          return;
+        }
+
+        // 2) Credenciales
+        const cuenta = bd.usuarios.find((u) => u.correo === direccion);
+        if (!cuenta || cuenta.clave !== clave.value) {
+          const fallos = registrarFallo(direccion);
+          if (fallos >= MAX_FALLOS) {
+            mostrarAlerta(formulario, escapar(mensajeBloqueo(BLOQUEO)));
+          } else {
+            mostrarAlerta(formulario, "Correo o contraseña incorrectos.");
+            contador.textContent = `Demo: ${fallos} de ${MAX_FALLOS} intentos fallidos. Al llegar a ${MAX_FALLOS}, el correo se bloquea 15 minutos.`;
+            contador.hidden = false;
+          }
+          clave.value = "";
+          clave.focus();
+          return;
+        }
+        if (!cuenta.activo) {
+          mostrarAlerta(formulario, "Su usuario está desactivado. Comuníquese con el Administrador.");
+          return;
+        }
+        limpiarIntentos(direccion);
+
+        // 3) La cuenta debe pertenecer al rol del formulario elegido
+        if (cuenta.rol !== formulario.dataset.rol) {
+          clave.value = "";
+          mostrarAlerta(formulario, `Esta cuenta pertenece al rol ${escapar(cuenta.rol)}. Ingrese desde la opción «${escapar(cuenta.rol)}».`, "warning");
+          return;
+        }
+
+        iniciarSesion(cuenta);
+        const yaEnInicio = rutaActual().partes[0] === "inicio";
+        location.hash = "#/inicio";
+        if (yaEnInicio) render();
+        notificar(`Bienvenido, ${cuenta.nombre}.`, "info");
+      });
+
+      [correo, clave].forEach((c) => c.addEventListener("input", () => c.classList.remove("is-invalid")));
+      botonVer.addEventListener("click", () => {
+        const visible = clave.type === "text";
+        clave.type = visible ? "password" : "text";
+        botonVer.setAttribute("aria-pressed", String(!visible));
+        botonVer.setAttribute("aria-label", visible ? "Mostrar contraseña" : "Ocultar contraseña");
+        botonVer.classList.toggle("activo", !visible);
+        clave.focus();
+      });
+      clave.addEventListener("keyup", (e) => { $(".aviso-mayusculas", formulario).hidden = !e.getModifierState?.("CapsLock"); });
+      clave.addEventListener("blur", () => { $(".aviso-mayusculas", formulario).hidden = true; });
+    });
+
+    window.scrollTo(0, 0);
+
+    // Rol inicial: el último usado en este navegador
+    const rolGuardado = leer(CLAVE_ROL);
+    cambiarRol(ROLES_ACCESO[rolGuardado] ? rolGuardado : "admin", false);
+
+    // Aviso enviado por otra pantalla (sesión expirada, revocada, cerrada...)
+    const motivo = parametros.get("sesion");
+    if (MENSAJES_SESION[motivo]) {
+      const { texto, tipo } = MENSAJES_SESION[motivo];
+      const nota = parametros.get("demo") === "1" && NOTAS_SIMULACION[motivo] ? `<div class="small mt-1">${NOTAS_SIMULACION[motivo]}</div>` : "";
+      mostrarAlerta(formularioDe(tarjeta.dataset.rol), escapar(texto) + nota, tipo);
+    }
   }
 
   function vistaRestringida() {
@@ -1447,6 +1721,7 @@
 
   function vistaInventario(usuario, parametros) {
     if (parametros.has("estado")) Object.assign(filtrosInventario, { estado: parametros.get("estado"), pagina: 1 });
+    if (parametros.get("eliminados") === "1") Object.assign(filtrosInventario, { eliminados: true, pagina: 1 });
     const f = filtrosInventario;
     if (!usuario.esAdministrador) f.eliminados = false;
 
@@ -1521,7 +1796,8 @@
         ? visibles.map((m) => `<tr class="${m.activo ? "" : "fila-inactiva"}">
             <td class="numero-registro">${m.id}</td>
             <td><button type="button" class="btn-enlace text-decoration-none text-reset" data-accion="ver" data-id="${m.id}"><span class="celda-principal">${escapar(m.tipo.nombre)}</span></button>${insigniaPeligroso(m.tipo.peligroso)}${m.activo ? "" : ' <span class="insignia insignia-inactivo">Eliminado</span>'}
-              <span class="celda-secundaria">${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</span></td>
+              <span class="celda-secundaria">${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</span>
+              ${m.activo || !m.usuarioBaja ? "" : `<span class="celda-secundaria">Eliminado por ${escapar(m.usuarioBaja.nombre)} el ${fechaHora(m.fecha_baja)}</span>`}</td>
             <td class="text-end cantidad">${cantidad(m.cantidad, m.unidad.abreviatura)}</td>
             <td>${insigniaEstado(m.estado)}</td>
             <td class="text-nowrap">${fechaCorta(m.fecha_ingreso)}</td>
@@ -1578,7 +1854,7 @@
           textoAceptar: "Eliminar", peligro: true,
         });
         if (!ok) return;
-        registro.activo = 0;
+        darDeBaja(registro, usuario);
         guardar();
         notificar("Material eliminado del inventario.");
         pintar();
@@ -1588,7 +1864,7 @@
           notificar("Primero reactive la clasificación de este material en Catálogos.", "error");
           return;
         }
-        registro.activo = 1;
+        reactivarMaterial(registro);
         guardar();
         notificar("Material reactivado.");
         pintar();
@@ -1612,6 +1888,7 @@
       titulo: `Material #${m.id} · ${escapar(m.tipo.nombre)}`,
       tamano: "modal-xl",
       cuerpo: `
+        ${m.activo ? "" : `<div class="alert alert-warning" role="status">Este material fue eliminado${m.usuarioBaja ? ` por <strong>${escapar(m.usuarioBaja.nombre)}</strong> el ${fechaHora(m.fecha_baja)}` : ""}. Solo se muestra como consulta; su historial se conserva.</div>`}
         <dl class="detalle-datos">
           <div><dt>Tipo de material</dt><dd>${escapar(m.tipo.nombre)}${insigniaPeligroso(m.tipo.peligroso)}</dd></div>
           <div><dt>Clasificación</dt><dd>${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</dd></div>
@@ -2166,10 +2443,307 @@
   }
 
   // ===================================================================
+  // Ventana: cambiar contraseña (igual a layout.js del módulo real, RF-16)
+  // ===================================================================
+
+  function abrirCambioClave(usuarioSesion) {
+    const campo = (id, etiqueta, autocompletar) => `
+      <div class="mb-3">
+        <label for="${id}" class="form-label">${etiqueta}</label>
+        <div class="campo-clave">
+          <input type="password" id="${id}" name="${id}" class="form-control" autocomplete="${autocompletar}" maxlength="72" required>
+          <button type="button" class="boton-ver" data-ver="${id}" aria-label="Mostrar contraseña" aria-pressed="false">${ICONO.ver}</button>
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>`;
+    const contenido = abrirModal({
+      titulo: "Cambiar contraseña",
+      formulario: true,
+      cuerpo: `
+        ${campo("password_actual", "Contraseña actual", "current-password")}
+        ${campo("password_nueva", "Nueva contraseña", "new-password")}
+        <ul class="requisitos" aria-label="Requisitos de la nueva contraseña">
+          ${REQUISITOS_CLAVE.map((r) => `<li data-requisito="${r.id}">${r.texto}</li>`).join("")}
+        </ul>
+        ${campo("password_confirmacion", "Confirmar nueva contraseña", "new-password")}
+        <p class="nota-demo">Demo: si tiene el módulo abierto con este usuario en <strong>otra pestaña</strong>, al volver a ella se cerrará la sesión con el aviso «Su contraseña cambió». Así funciona el módulo real.</p>`,
+      pie: `<button type="button" class="btn btn-eco-secundario" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-eco">Guardar</button>`,
+    });
+    const campos = {
+      password_actual: contenido.password_actual,
+      password_nueva: contenido.password_nueva,
+      password_confirmacion: contenido.password_confirmacion,
+    };
+    campos.password_nueva.addEventListener("input", () => {
+      REQUISITOS_CLAVE.forEach((r) => $(`[data-requisito="${r.id}"]`, contenido).classList.toggle("cumple", r.cumple(campos.password_nueva.value)));
+    });
+    Object.values(campos).forEach((c) => c.addEventListener("input", () => c.classList.remove("is-invalid")));
+    $$("[data-ver]", contenido).forEach((boton) => boton.addEventListener("click", () => {
+      const c = campos[boton.dataset.ver];
+      const visible = c.type === "text";
+      c.type = visible ? "password" : "text";
+      boton.setAttribute("aria-pressed", String(!visible));
+      boton.setAttribute("aria-label", visible ? "Mostrar contraseña" : "Ocultar contraseña");
+      boton.classList.toggle("activo", !visible);
+    }));
+    const marcar = (nombre, mensaje) => {
+      campos[nombre].classList.add("is-invalid");
+      campos[nombre].parentElement.querySelector(".invalid-feedback").textContent = mensaje;
+    };
+
+    contenido.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      Object.values(campos).forEach((c) => c.classList.remove("is-invalid"));
+      const usuario = buscarPorId("usuarios", usuarioSesion.id);
+      const actual = campos.password_actual.value;
+      const nueva = campos.password_nueva.value;
+      const faltantes = REQUISITOS_CLAVE.filter((r) => !r.cumple(nueva));
+      let valido = true;
+      if (!actual) { marcar("password_actual", "Ingrese su contraseña actual."); valido = false; }
+      else if (actual !== usuario.clave) { marcar("password_actual", "La contraseña actual es incorrecta."); valido = false; }
+      if (faltantes.length) { marcar("password_nueva", "La nueva contraseña no cumple todos los requisitos."); valido = false; }
+      else if (nueva === actual) { marcar("password_nueva", "La nueva contraseña debe ser distinta de la actual."); valido = false; }
+      if (!campos.password_confirmacion.value || campos.password_confirmacion.value !== nueva) { marcar("password_confirmacion", "Las contraseñas no coinciden."); valido = false; }
+      if (!valido) { $(".is-invalid", contenido)?.focus(); return; }
+
+      usuario.clave = nueva;
+      usuario.clave_version += 1; // las demás sesiones de este usuario quedan invalidadas
+      guardar();
+      guardarSesion({ ...leerSesion(), version: usuario.clave_version }); // esta sesión sigue abierta
+      cerrarModal();
+      notificar("La contraseña se actualizó correctamente.");
+    });
+  }
+
+  // ===================================================================
+  // Vista: avances del proyecto (para el jurado y el público)
+  // ===================================================================
+
+  /** Etapas del proyecto, en orden. */
+  const ETAPAS = [
+    { titulo: "Base de datos y reglas del negocio",
+      texto: "Modelo relacional en MariaDB con 13 tablas: roles y usuarios, clasificación de RAEE en tres niveles, procedencias, tipos de documento y las reglas que dicen qué documento se exige en cada caso.",
+      puntos: ["Clasificación categoría › subcategoría › tipo, con marca de material peligroso", "10 reglas de documentos: siempre o solo con material peligroso"],
+      enlaces: [["#/catalogos/reglas", "Ver reglas de documentos", true]] },
+    { titulo: "Módulo web con dos roles",
+      texto: "Aplicación en PHP (MVC propio) con API JSON y una interfaz en JavaScript y Bootstrap 5.3.9, con roles Administrador y Operador/Almacenero.",
+      puntos: ["Recepciones con entregante, varios materiales y documentos PDF verificados con huella SHA-256", "Comprobante con código único REC-AAAA-NNNNNN", "Inventario con historial, salidas con control de stock y catálogos"],
+      enlaces: [["#/recepciones/nueva", "Registrar una recepción"], ["#/inventario", "Ver el inventario"]] },
+    { titulo: "Scripts de apoyo",
+      texto: "Herramientas en Python y Windows para trabajar con el módulo sin tocar la base de datos a mano.",
+      puntos: ["Generador de datos de prueba realistas (Faker)", "Reporte del inventario en Excel (openpyxl)", "Respaldo de la base de datos con un doble clic"] },
+    { titulo: "Ajustes del modelo y acta de entrega-recepción",
+      texto: "La migración 014 refuerza la trazabilidad, y el acta formaliza la entrega de los RAEE.",
+      puntos: ["Vista de conciliación de stock: compara el stock con la suma de entradas y salidas", "Bajas con quién y cuándo (fecha_baja e id_usuario_baja)", "Nombres únicos por subcategoría y abreviaturas únicas", "Plantilla Word del acta de entrega-recepción de RAEE"],
+      enlaces: [["#/inventario?eliminados=1", "Ver una baja con quién y cuándo", true]] },
+    { titulo: "Auditoría de seguridad", reciente: true,
+      texto: "Revisión completa del código: se encontraron 8 problemas, cada uno se confirmó con una prueba antes de corregirlo y se volvió a probar después.",
+      enlaces: [["#seguridad", "Ver las 8 mejoras"]] },
+    { titulo: "Instalador para el programador", reciente: true,
+      texto: "Un solo archivo, instalar.bat, deja el módulo funcionando en un equipo nuevo con XAMPP y Python.",
+      enlaces: [["#instalador", "Ver los 4 pasos"]] },
+  ];
+
+  /** Las 8 mejoras de la auditoría. "probar" indica cómo verla en la demo. */
+  const MEJORAS = [
+    { codigo: "H1", titulo: "Archivos internos protegidos",
+      antes: "Desde el navegador se podían descargar los scripts SQL, la carpeta .git y documentos internos.",
+      ahora: "Apache bloquea esas carpetas y tipos de archivo (403/404). Solo la aplicación es pública." },
+    { codigo: "H2", titulo: "La sesión se revalida en cada acción",
+      antes: "Un usuario desactivado, o cuya contraseña cambió, seguía trabajando con su sesión abierta.",
+      ahora: "Cada acción comprueba que el usuario siga activo y que su contraseña no haya cambiado. La sesión dura como máximo 8 horas y se cierra tras 30 minutos sin actividad.",
+      probar: [["revocada", "Simular: el Administrador desactiva a este usuario"], ["credencial", "Simular: la contraseña cambió en otro equipo"], ["expirada", "Simular: 30 minutos sin actividad"]] },
+    { codigo: "H3", titulo: "Contraseñas iniciales propias",
+      antes: "Todas las instalaciones traían las mismas contraseñas de ejemplo.",
+      ahora: "El instalador pide definir una contraseña para cada usuario, sin mostrarla, y exige la política: 8 caracteres o más, mayúscula, minúscula, número y símbolo.",
+      probar: [["clave", "Probar: cambiar contraseña con la misma política"]] },
+    { codigo: "H4", titulo: "Límite de intentos de inicio de sesión",
+      antes: "Se podían probar contraseñas sin límite hasta adivinar una.",
+      ahora: `Tras ${MAX_FALLOS} intentos fallidos, el correo queda bloqueado 15 minutos, aunque después se escriba la contraseña correcta.`,
+      probar: [["intentos", "Probar en el inicio de sesión"]] },
+    { codigo: "H5", titulo: "Textos mostrados como texto (XSS)",
+      antes: "Un nombre con código HTML en un catálogo alteraba los botones de la pantalla.",
+      ahora: "Todo texto que escribe un usuario se muestra tal cual, sin interpretarse como código.",
+      probar: [["xss", "Probar en Catálogos › Unidades", true]] },
+    { codigo: "H6", titulo: "El Excel no ejecuta fórmulas",
+      antes: "Un dato que empezaba con «=» se convertía en una fórmula al abrir el reporte.",
+      ahora: "El reporte guarda esos datos como texto: se ven, pero no se ejecutan." },
+    { codigo: "H7", titulo: "Modo producción por defecto",
+      antes: "La plantilla de configuración venía en modo desarrollo y mostraba detalles internos de los errores.",
+      ahora: "La plantilla y el instalador dejan el módulo en modo producción: el usuario ve un mensaje claro y el detalle queda en el registro." },
+    { codigo: "H8", titulo: "Peticiones de otras páginas y envíos enormes",
+      antes: "Otra página web podía enviar acciones usando la sesión abierta, y se aceptaban envíos de cualquier tamaño.",
+      ahora: "Se rechazan los cambios que vienen de otro sitio (403) y los envíos de más de 1 MB (413)." },
+  ];
+
+  const PASOS_INSTALADOR = [
+    ["Revisa los requisitos", "PHP 8.1 o superior con sus extensiones, MariaDB, Apache, Python y pip. No modifica nada."],
+    ["Instala las librerías de Python", "Faker y openpyxl, desde requirements.txt."],
+    ["Crea la configuración", "backend\\.env en modo producción, con la contraseña de la base pedida sin mostrarla."],
+    ["Crea la base de datos", "14 migraciones, datos iniciales, contraseñas propias y el usuario eco_user solo con SELECT, INSERT, UPDATE y SHOW VIEW."],
+  ];
+
+  function contenidoAvances(usuario) {
+    const enlaceEtapa = ([href, texto, soloAdmin]) => {
+      if (href.startsWith("#") && !href.startsWith("#/")) return `<a class="btn btn-eco-secundario btn-sm" href="${href}" data-saltar="${href.slice(1)}">${texto}</a>`;
+      if (!usuario) return "";
+      if (soloAdmin && !usuario.esAdministrador) return `<span class="solo-real">${texto}: ingrese como Administrador</span>`;
+      return `<a class="btn btn-eco-secundario btn-sm" href="${href}">${texto}</a>`;
+    };
+    const botonProbar = ([accion, texto, soloAdmin]) => {
+      if (accion !== "intentos" && !usuario) return `<span class="solo-real">Inicie sesión para probarlo</span>`;
+      if (soloAdmin && !usuario.esAdministrador) return `<span class="solo-real">Se prueba como Administrador</span>`;
+      return `<button type="button" class="btn btn-eco-secundario" data-probar="${accion}">${texto}</button>`;
+    };
+
+    return `
+      <div class="encabezado-pagina">
+        <div>
+          <p class="encabezado-fecha">Eco-engine · Módulo de Registro de Inventario de Materiales Reciclados</p>
+          <h1 class="encabezado-titulo">Avances del proyecto</h1>
+          <p class="encabezado-texto">Qué se construyó, cómo se protegió y cómo se instala. Los botones llevan a la parte de esta demo donde se puede ver cada avance.</p>
+        </div>
+      </div>
+
+      <div class="avances-cifras">
+        <div class="cifra"><strong>13 + 1</strong><span>tablas y una vista en MariaDB</span></div>
+        <div class="cifra"><strong>14</strong><span>migraciones de la base de datos</span></div>
+        <div class="cifra"><strong>10</strong><span>reglas de documentos exigidos</span></div>
+        <div class="cifra"><strong>8</strong><span>mejoras de seguridad verificadas</span></div>
+        <div class="cifra"><strong>4</strong><span>pasos del instalador</span></div>
+      </div>
+
+      <section class="avances-seccion" aria-labelledby="tituloEtapas">
+        <h2 class="avances-titulo" id="tituloEtapas">Cómo avanzó el proyecto</h2>
+        <p class="avances-texto">Las etapas en el orden en que se construyeron. Las dos últimas son las más recientes.</p>
+        <ol class="linea-tiempo">
+          ${ETAPAS.map((e, i) => `
+            <li class="etapa ${e.reciente ? "etapa-reciente" : ""}">
+              <span class="etapa-numero">${i + 1}</span>
+              <div class="etapa-cuerpo">
+                <h3>${e.titulo}${e.reciente ? '<span class="etiqueta-reciente">Nuevo</span>' : ""}</h3>
+                <p>${e.texto}</p>
+                ${e.puntos ? `<ul>${e.puntos.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
+                ${e.enlaces ? `<div class="etapa-enlaces">${e.enlaces.map(enlaceEtapa).join("")}</div>` : ""}
+              </div>
+            </li>`).join("")}
+        </ol>
+      </section>
+
+      <section class="avances-seccion" id="seguridad" aria-labelledby="tituloSeguridad">
+        <h2 class="avances-titulo" id="tituloSeguridad">Auditoría de seguridad: 8 mejoras</h2>
+        <p class="avances-texto">Cada problema se comprobó primero en el módulo real, después se corrigió y se volvió a probar. Las que dependen del servidor (Apache, PHP o el Excel) se verifican en el módulo real; las demás se pueden probar aquí mismo.</p>
+        <div class="seguridad-grid">
+          ${MEJORAS.map((m) => `
+            <article class="mejora">
+              <div class="mejora-cabecera"><span class="mejora-numero">${m.codigo}</span><h3>${m.titulo}</h3></div>
+              <p class="mejora-antes"><strong>Antes</strong>${m.antes}</p>
+              <p class="mejora-ahora"><strong>Ahora</strong>${m.ahora}</p>
+              <div class="mejora-pie">${m.probar ? m.probar.map(botonProbar).join("") : '<span class="solo-real">Se verifica en el módulo real (servidor)</span>'}</div>
+            </article>`).join("")}
+        </div>
+      </section>
+
+      <section class="avances-seccion" id="instalador" aria-labelledby="tituloInstalador">
+        <h2 class="avances-titulo" id="tituloInstalador">Instalador: <code>instalar.bat</code></h2>
+        <p class="avances-texto">Se ejecuta con un doble clic en la carpeta del proyecto. Se puede volver a ejecutar sin riesgo: no reemplaza la configuración ni borra una base de datos existente.</p>
+        <div class="pasos-instalador">
+          ${PASOS_INSTALADOR.map(([t, d]) => `<div class="paso-instalador"><h3>${t}</h3><p>${escapar(d)}</p></div>`).join("")}
+        </div>
+      </section>`;
+  }
+
+  /** Acciones de los botones "Probar" de la página Avances. */
+  function probarMejora(accion, usuario) {
+    if (accion === "intentos") {
+      guardarSesion(null);
+      history.replaceState(null, "", "#/?sesion=intentos");
+      render();
+      return;
+    }
+    if (!usuario) return;
+    const registro = buscarPorId("usuarios", usuario.id);
+    if (accion === "revocada") {
+      registro.activo = 0;
+      bd.reactivarTrasSimulacion = registro.id;
+      guardar();
+    }
+    if (accion === "credencial") {
+      registro.clave_version += 1;
+      bd.simulacionCredencial = true;
+      guardar();
+    }
+    if (accion === "expirada") {
+      const sesion = leerSesion();
+      guardarSesion({ ...sesion, actividad: Date.now() - INACTIVIDAD_MAXIMA - 1000 });
+    }
+    if (accion === "clave") { abrirCambioClave(usuario); return; }
+    if (accion === "xss") {
+      location.hash = "#/catalogos/unidades";
+      setTimeout(() => notificar("Cree una unidad con el nombre <b>PRUEBA</b>: se verá como texto, sin negrita y sin alterar los botones.", "info"), 300);
+      return;
+    }
+    render(); // la revalidación detecta el cambio y cierra la sesión con su aviso
+  }
+
+  function pintarAvances(contenedor, usuario) {
+    contenedor.innerHTML = contenidoAvances(usuario);
+    contenedor.addEventListener("click", (evento) => {
+      const boton = evento.target.closest("[data-probar]");
+      if (boton) probarMejora(boton.dataset.probar, usuario);
+      const salto = evento.target.closest("[data-saltar]");
+      if (salto) {
+        evento.preventDefault();
+        document.getElementById(salto.dataset.saltar)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+
+  function vistaAvances(usuario) {
+    pintarAvances(vista(), usuario);
+  }
+
+  /** Avances sin iniciar sesión: barra sencilla con el botón para ingresar. */
+  function vistaAvancesPublica() {
+    $("#raiz").innerHTML = `
+      <nav class="barra-eco">
+        <div class="container-xl barra-publica">
+          <a class="marca" href="#/"><span class="marca-icono">${ICONO.hoja}</span>Eco-engine</a>
+          <a class="btn btn-eco" href="#/">Iniciar sesión</a>
+        </div>
+      </nav>
+      <main class="container-xl contenido-app" id="vista"></main>`;
+    pintarAvances(vista(), null);
+    window.scrollTo(0, 0);
+  }
+
+  // ===================================================================
   // Arranque
   // ===================================================================
 
   cargarDatos();
+
+  // Revalidación de la sesión fuera de la navegación:
+  // - al hacer clic en cualquier parte (detecta los 30 minutos sin actividad);
+  // - cuando otra pestaña cambia los datos (contraseña cambiada o usuario desactivado).
+  document.addEventListener("click", () => {
+    if (!leerSesion()?.id) return;
+    const { motivo } = revisarSesion();
+    if (motivo) cerrarSesionPor(motivo);
+  }, true);
+  window.addEventListener("storage", (evento) => {
+    if (evento.key !== CLAVE_DATOS || !evento.newValue) return;
+    const sesion = leerSesion();
+    if (!sesion?.id) return;
+    let nuevos;
+    try { nuevos = JSON.parse(evento.newValue); } catch { return; }
+    const usuario = nuevos?.usuarios?.find((u) => u.id === sesion.id);
+    if (usuario && usuario.activo && usuario.clave_version === sesion.version) return;
+    bd = nuevos; // se toman los datos de la otra pestaña antes de cerrar la sesión
+    const { motivo } = revisarSesion();
+    if (motivo) cerrarSesionPor(motivo);
+  });
+
   window.addEventListener("hashchange", () => {
     if (elementoModal().classList.contains("show")) cerrarModal();
     render();

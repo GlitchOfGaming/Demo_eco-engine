@@ -8,7 +8,7 @@ La demo **no necesita instalación**: no usa XAMPP, PHP, MariaDB ni Python. Solo
 
 - Google Chrome, Microsoft Edge o Mozilla Firefox, en una versión reciente.
 - Conexión a internet la primera vez que se abre (para Bootstrap 5.3.9).
-- Los cinco archivos en **la misma carpeta**:
+- Los seis archivos en **la misma carpeta**:
 
 ```
 demo/
@@ -16,14 +16,15 @@ demo/
 ├── styles.css
 ├── app.js
 ├── README.md
-└── install.md
+├── install.md
+└── MAPA.md
 ```
 
 ## Opción 1: doble clic (la más rápida)
 
 1. Guarde los archivos en una carpeta, por ejemplo `Documentos\eco-engine-demo`.
 2. Haga doble clic en **`index.html`**. Se abre en su navegador predeterminado.
-3. Pulse **Administrador** u **Operador** y luego **Ingresar**.
+3. Elija el rol, pulse **Rellenar** en el recuadro de cuentas de la demo y luego **Iniciar sesión**.
 
 ## Opción 2: con Live Server en VS Code (recomendada para presentar)
 
@@ -46,16 +47,23 @@ Use el puerto que tenga configurado su Apache; en este proyecto es el **8088**.
 
 | Rol | Correo | Contraseña |
 |---|---|---|
-| Administrador | `admin@ecoengine.local` | `Demo2026` |
-| Operador/Almacenero | `operador@ecoengine.local` | `Demo2026` |
+| Administrador | `admin@ecoengine.local` | `Demo-2026` |
+| Operador/Almacenero | `operador@ecoengine.local` | `Demo-2026` |
 
-Son cuentas **solo de la demo**.
+Son cuentas **solo de la demo**. Si cambia la contraseña desde el menú del usuario, la nueva queda guardada en ese navegador hasta que use **Restablecer datos de la demo**.
+
+## Para la presentación
+
+- La página **Avances del proyecto** se abre sin iniciar sesión: botón **Ver los avances del proyecto** en el inicio de sesión, o la dirección `index.html#/avances`.
+- Para mostrar que una sesión se cierra cuando cambia la contraseña, abra la demo en **dos pestañas** con el mismo usuario y cambie la contraseña en una de ellas.
 
 ## Volver a empezar
 
 Para borrar lo que registró y cargar de nuevo los datos de ejemplo, use el menú del usuario (arriba a la derecha) › **Restablecer datos de la demo**.
 
-Otra forma es borrar los datos del sitio en el navegador: **F12 › Application (Aplicación) › Local storage**, y eliminar la clave `eco-engine-demo:datos:v1`.
+Otra forma es borrar los datos del sitio en el navegador: **F12 › Application (Aplicación) › Local storage**, y eliminar las claves `eco-engine-demo:datos:v2` (datos) y `eco-engine-demo:intentos` (bloqueos).
+
+> Si ya usó la versión anterior de la demo, sus datos (`…:datos:v1`) se ignoran y la demo empieza con los datos de ejemplo nuevos.
 
 ## Problemas frecuentes
 
@@ -66,6 +74,9 @@ Otra forma es borrar los datos del sitio en el navegador: **F12 › Application 
 | Los cambios no se guardan al cerrar | Navegación privada o almacenamiento bloqueado | Use una ventana normal. En privado la demo funciona, pero se reinicia al cerrar |
 | "Ver PDF" muestra un aviso en lugar del archivo | Es un documento de ejemplo, o se recargó la página | En la demo los PDF solo se abren en la misma sesión en que se cargaron |
 | Datos distintos en otro equipo o navegador | Cada navegador guarda su propia copia | Es lo esperado en la demo. El módulo real usa una sola base de datos |
+| "Demasiados intentos fallidos. Espere 15 minutos…" | Se escribieron 5 contraseñas incorrectas | Pulse **Desbloquear ahora (solo en la demo)** debajo del mensaje |
+| "Correo o contraseña incorrectos" con `Demo-2026` | La contraseña se cambió desde el menú del usuario | Use la nueva, o **Restablecer datos de la demo** desde otra cuenta. Si no puede entrar, borre las claves de la sección anterior |
+| Se cerró la sesión sola con un aviso | 30 minutos sin actividad, o se cambió la contraseña en otra pestaña | Es el comportamiento del módulo real (hallazgo H2). Vuelva a iniciar sesión |
 
 ## Imprimir el comprobante
 
