@@ -17,20 +17,20 @@ Ruta de mantenimiento de la demo. Explica **qué hace cada archivo, cada objeto,
   - [2. Cómo funciona, de principio a fin](#2-cómo-funciona-de-principio-a-fin)
   - [3. index.html](#3-indexhtml)
   - [4. app.js, sección por sección](#4-appjs-sección-por-sección)
-    - [4.1 Constantes (línea ~24)](#41-constantes-línea-24)
-    - [4.2 Iconos (línea ~66)](#42-iconos-línea-66)
-    - [4.3 Utilidades (línea ~96)](#43-utilidades-línea-96)
-    - [4.4 Almacenamiento en el navegador (línea ~154)](#44-almacenamiento-en-el-navegador-línea-154)
-    - [4.5 Datos (línea ~171)](#45-datos-línea-171)
-    - [4.6 Consultas (línea ~323)](#46-consultas-línea-323)
-    - [4.7 Operaciones del módulo (línea ~355)](#47-operaciones-del-módulo-línea-355)
-    - [4.8 Sesión (línea ~489)](#48-sesión-línea-489)
-    - [4.9 Avisos, ventanas y confirmaciones (línea ~590)](#49-avisos-ventanas-y-confirmaciones-línea-590)
-    - [4.10 Fragmentos reutilizables (línea ~642)](#410-fragmentos-reutilizables-línea-642)
-    - [4.11 Enrutador (línea ~698)](#411-enrutador-línea-698)
+    - [4.1 Constantes (línea ~23)](#41-constantes-línea-23)
+    - [4.2 Iconos (línea ~65)](#42-iconos-línea-65)
+    - [4.3 Utilidades (línea ~94)](#43-utilidades-línea-94)
+    - [4.4 Almacenamiento en el navegador (línea ~152)](#44-almacenamiento-en-el-navegador-línea-152)
+    - [4.5 Datos (línea ~169)](#45-datos-línea-169)
+    - [4.6 Consultas (línea ~321)](#46-consultas-línea-321)
+    - [4.7 Operaciones del módulo (línea ~353)](#47-operaciones-del-módulo-línea-353)
+    - [4.8 Sesión (línea ~487)](#48-sesión-línea-487)
+    - [4.9 Avisos, ventanas y confirmaciones (línea ~575)](#49-avisos-ventanas-y-confirmaciones-línea-575)
+    - [4.10 Fragmentos reutilizables (línea ~627)](#410-fragmentos-reutilizables-línea-627)
+    - [4.11 Enrutador (línea ~683)](#411-enrutador-línea-683)
     - [4.12 Pantallas (vistas)](#412-pantallas-vistas)
-    - [4.13 Cambiar contraseña y Avances (línea ~2443)](#413-cambiar-contraseña-y-avances-línea-2443)
-    - [4.14 Arranque (línea ~2718)](#414-arranque-línea-2718)
+    - [4.13 Cambiar contraseña (línea ~2481)](#413-cambiar-contraseña-línea-2481)
+    - [4.14 Arranque (línea ~2554)](#414-arranque-línea-2554)
   - [5. Modelo de datos (bd)](#5-modelo-de-datos-bd)
   - [6. Rutas de la aplicación](#6-rutas-de-la-aplicación)
   - [7. Atributos data-\* (los "ganchos" de los eventos)](#7-atributos-data--los-ganchos-de-los-eventos)
@@ -74,7 +74,6 @@ flowchart TD
     R -->|Sesión inválida: expirada, revocada o contraseña cambiada| S[cerrarSesionPor → aviso]
     S --> H
     R -->|Sin sesión| H[vistaAcceso]
-    R -->|Sin sesión y #/avances| T[vistaAvancesPublica]
     R -->|Sesión válida| I[pintarEstructura: barra + menú]
     I --> J{Ruta #/...}
     J --> K[vistaInicio]
@@ -84,7 +83,6 @@ flowchart TD
     J --> O[vistaMovimientos]
     J -->|Solo Administrador| P[vistaCatalogos]
     J -->|Operador en catálogos| Q[vistaRestringida]
-    J --> U[vistaAvances]
 ```
 
 **Idea clave:** es una *aplicación de una sola página*. No hay varias páginas HTML: cada vez que cambia la dirección (`#/inventario`, `#/movimientos`…), la función `render()` borra el contenido y dibuja la pantalla que corresponde.
@@ -118,7 +116,7 @@ Formulario (vistaMovimientos) → valida en pantalla → registrarSalida() → m
 
 Todo el archivo está dentro de una función que se ejecuta sola: `(() => { … })();`. Así ninguna variable "se escapa" al resto de la página. Las secciones están separadas por comentarios `// ======`.
 
-### 4.1 Constantes (línea ~24)
+### 4.1 Constantes (línea ~23)
 
 | Nombre | Tipo | Qué es | Si lo cambia… |
 |---|---|---|---|
@@ -127,8 +125,8 @@ Todo el archivo está dentro de una función que se ejecuta sola: `(() => { … 
 | `CLAVE_SESION` | texto | Nombre con el que se guarda la sesión en `sessionStorage` (una por pestaña) | Se cierran las sesiones abiertas |
 | `CLAVE_INTENTOS` | texto | Intentos fallidos y bloqueos por correo, en `localStorage` | Se desbloquean todos los correos |
 | `CLAVE_ROL` | texto | Último rol elegido en el inicio de sesión | — |
-| `INACTIVIDAD_MAXIMA`, `DURACION_MAXIMA_SESION` | número (ms) | 30 minutos sin actividad y 8 horas como máximo, igual que el módulo real | Actualice los textos de la página Avances |
-| `MAX_FALLOS`, `VENTANA_FALLOS`, `BLOQUEO` | número | 5 fallos en 15 minutos bloquean el correo 15 minutos (`LimiteIntentos.php`) | Actualice los textos de Avances y del inicio de sesión |
+| `INACTIVIDAD_MAXIMA`, `DURACION_MAXIMA_SESION` | número (ms) | 30 minutos sin actividad y 8 horas como máximo, igual que el módulo real | Actualice los textos de los avisos de sesión |
+| `MAX_FALLOS`, `VENTANA_FALLOS`, `BLOQUEO` | número | 5 fallos en 15 minutos bloquean el correo 15 minutos (`LimiteIntentos.php`) | Actualice los textos del inicio de sesión |
 | `CLAVE_DEMO` | texto | Contraseña inicial de las dos cuentas: `Demo-2026` | Actualice `README.md` e `install.md` |
 | `REQUISITOS_CLAVE` | lista | Política de contraseñas: 8+, mayúscula, minúscula, número y símbolo | Debe coincidir con `AuthValidator.php` del módulo real |
 | `ADMIN`, `OPERADOR` | texto | Nombres de los dos roles | Debe coincidir con `CUENTAS_DEMO` |
@@ -138,16 +136,16 @@ Todo el archivo está dentro de una función que se ejecuta sola: `(() => { … 
 | `CUENTAS_DEMO` | lista | Las dos cuentas: id, nombre, correo y rol (la contraseña es `CLAVE_DEMO`) | Actualice `README.md` e `install.md` |
 | `pdfEnMemoria` | `Map` | PDF cargados en esta sesión: id del documento → dirección temporal del archivo | — (se borra al recargar la página) |
 
-### 4.2 Iconos (línea ~66)
+### 4.2 Iconos (línea ~65)
 
 | Nombre | Qué hace |
 |---|---|
 | `svg(d, extra)` | Arma un icono SVG con el trazo `d`. Todos los iconos usan el mismo grosor y color del texto |
-| `ICONO` | Catálogo de iconos: `hoja` (logo), `inicio`, `recepcion`, `inventario`, `movimientos`, `catalogos`, `mas`, `ver`, `editar`, `eliminar`, `reactivar`, `desactivar`, `pdf`, `imprimir`, `cerrar`, `volver`, `candado`, `escudo` (Administrador), `almacen` (Operador), `sobre` (correo), `avances` |
+| `ICONO` | Catálogo de iconos: `hoja` (logo), `inicio`, `recepcion`, `inventario`, `movimientos`, `catalogos`, `mas`, `ver`, `editar`, `eliminar`, `reactivar`, `desactivar`, `pdf`, `imprimir`, `cerrar`, `volver`, `candado`, `escudo` (Administrador), `almacen` (Operador), `sobre` (correo) |
 
 Para agregar un icono: añada una entrada en `ICONO` con su trazo SVG (24×24) y úselo como `${ICONO.nombre}`.
 
-### 4.3 Utilidades (línea ~96)
+### 4.3 Utilidades (línea ~94)
 
 Funciones pequeñas que usa todo el archivo.
 
@@ -170,7 +168,7 @@ Funciones pequeñas que usa todo el archivo.
 | `huellaSha256(archivo)` | Calcula la huella SHA-256 real de un PDF, como el servidor | — |
 | `huellaDemo(texto)` | Huella **ficticia** para los documentos de ejemplo | — |
 
-### 4.4 Almacenamiento en el navegador (línea ~154)
+### 4.4 Almacenamiento en el navegador (línea ~152)
 
 Todas las lecturas y escrituras están protegidas con `try/catch`: si el navegador bloquea el almacenamiento (ventana privada, permisos), la demo sigue funcionando en memoria.
 
@@ -181,7 +179,7 @@ Todas las lecturas y escrituras están protegidas con `try/catch`: si el navegad
 | `escribir(clave, valor, tipo)` | Guarda en JSON |
 | `borrar(clave, tipo)` | Elimina una clave |
 
-### 4.5 Datos (línea ~171)
+### 4.5 Datos (línea ~169)
 
 | Nombre | Qué hace |
 |---|---|
@@ -204,18 +202,18 @@ Dentro de `crearDatosIniciales()`:
 | `ejemplos` | Las 4 recepciones de ejemplo. Se registran con `registrarRecepcion()`, así cumplen las mismas reglas que una recepción real |
 | `hace(dias, hora)` | Fecha de hace N días, para que el historial siempre parezca reciente |
 
-### 4.6 Consultas (línea ~323)
+### 4.6 Consultas (línea ~321)
 
 | Función | Qué devuelve |
 |---|---|
 | `clasificacionDe(idTipo)` | `{ tipo, subcategoria, categoria, activa }`. `activa` es verdadero solo si **los tres niveles** están activos |
-| `detalleMaterial(registro)` | El material con sus objetos relacionados: tipo, subcategoría, categoría, unidad, usuario y `usuarioBaja` (quién lo eliminó) |
+| `detalleMaterial(registro)` | El material con sus objetos relacionados: tipo, subcategoría, categoría, unidad, usuario y `usuarioBaja` (quién lo dio de baja) |
 | `exigidos(idProcedencia, peligroso)` | **Documentos obligatorios** según las reglas activas. Es el corazón de la trazabilidad |
 | `movimientosOrdenados()` | Movimientos del más reciente al más antiguo |
 | `activos(tabla)` | Solo los registros con `activo = 1` |
 | `porNombre(a, b)` | Orden alfabético en español (para `.sort`) |
 
-### 4.7 Operaciones del módulo (línea ~355)
+### 4.7 Operaciones del módulo (línea ~353)
 
 Aquí están **las reglas de negocio**. Las pantallas validan para mostrar mensajes claros, pero estas funciones validan otra vez, igual que la API real.
 
@@ -227,7 +225,7 @@ Aquí están **las reglas de negocio**. Las pantallas validan para mostrar mensa
 | `darDeBaja(registro, usuario, fecha)` | Baja lógica: `activo = 0`, `fecha_baja` e `id_usuario_baja` (migración 014) |
 | `reactivarMaterial(registro)` | Reactiva y borra `fecha_baja` e `id_usuario_baja` |
 
-### 4.8 Sesión (línea ~489)
+### 4.8 Sesión (línea ~487)
 
 | Función | Qué hace |
 |---|---|
@@ -239,7 +237,7 @@ La sesión es `{ id, version, inicio, actividad }`: el usuario, la versión de s
 | `revisarSesion()` | Devuelve `{ usuario }` si la sesión sigue válida, o `{ motivo }`: `revocada` (usuario inactivo), `credencial` (cambió `clave_version`) o `expirada` (30 min sin actividad u 8 h). Actualiza la hora de actividad |
 | `usuarioActual()` | El usuario de una sesión válida, o `null` |
 | `iniciarSesion(usuario)` | Crea la sesión con la versión actual de la contraseña |
-| `cerrarSesionPor(motivo)` | Cierra la sesión y abre `#/?sesion=motivo`, que muestra el aviso. Tras una simulación de Avances reactiva al usuario y agrega `&demo=1` |
+| `cerrarSesionPor(motivo)` | Cierra la sesión y abre `#/?sesion=motivo`, que muestra el aviso |
 | `cerrarSesion()` | Cierre normal: `cerrarSesionPor("cerrada")` |
 | `leerIntentos()`, `tiempoBloqueado(correo)` | Intentos guardados y tiempo que le queda al bloqueo de un correo |
 | `registrarFallo(correo)` | Suma un fallo; al quinto dentro de 15 minutos bloquea el correo 15 minutos (hallazgo H4) |
@@ -247,7 +245,7 @@ La sesión es `{ id, version, inicio, actividad }`: el usuario, la versión de s
 | `limpiarIntentos(correo)` | Borra los fallos de un correo (o de todos si no se indica) |
 | `mensajeBloqueo(ms)` | "Demasiados intentos fallidos. Espere N minutos e intente de nuevo." |
 
-### 4.9 Avisos, ventanas y confirmaciones (línea ~590)
+### 4.9 Avisos, ventanas y confirmaciones (línea ~575)
 
 | Función | Qué hace |
 |---|---|
@@ -257,7 +255,7 @@ La sesión es `{ id, version, inicio, actividad }`: el usuario, la versión de s
 | `cerrarModal()` | Cierra la ventana |
 | `confirmar({ titulo, mensaje, textoAceptar, peligro })` | Pregunta "¿Seguro?". Devuelve una promesa: `true` si acepta y `false` si cancela. Con `peligro: true` el botón sale en rojo |
 
-### 4.10 Fragmentos reutilizables (línea ~642)
+### 4.10 Fragmentos reutilizables (línea ~627)
 
 Funciones que devuelven **trozos de HTML** que se repiten en varias pantallas.
 
@@ -267,20 +265,20 @@ Funciones que devuelven **trozos de HTML** que se repiten en varias pantallas.
 | `insigniaActivo(activo)` | Etiqueta Activo / Inactivo |
 | `insigniaPeligroso(peligroso)` | Etiqueta roja "Peligroso" (o nada) |
 | `insigniaMovimiento(tipo)` | Etiqueta Entrada / Salida |
-| `botonAccion(accion, id, icono, titulo, peligro)` | Botón de icono de las tablas (ver, editar, eliminar…) con `data-accion` y `data-id` |
+| `botonAccion(accion, id, icono, titulo, peligro)` | Botón de icono de las tablas (ver, editar, dar de baja…) con `data-accion` y `data-id` |
 | `estadoVacio(columnas, texto)` | Fila "No hay registros…" |
 | `filaMovimiento(m)` | Fila completa de la tabla de movimientos (se usa en Inicio, Movimientos y el detalle del material) |
 | `cabeceraMovimientos` | Encabezado de esa tabla |
 | `paginar(registros, pagina)` | Corta la lista en páginas de `POR_PAGINA` y arma los botones Anterior / Siguiente |
 | `opciones(lista, seleccionado, vacio, texto)` | Las `<option>` de un `<select>` |
 
-### 4.11 Enrutador (línea ~698)
+### 4.11 Enrutador (línea ~683)
 
 | Función | Qué hace |
 |---|---|
 | `rutaActual()` | Lee la dirección: `#/inventario?estado=disponible` → partes `["inventario"]` y parámetros `estado=disponible` |
-| `render()` | **El director**: revalida la sesión (`revisarSesion`), elige la pantalla según la ruta y la dibuja. Sin sesión muestra el inicio de sesión, salvo `#/avances`. Se ejecuta al abrir y cada vez que cambia la dirección |
-| `pintarEstructura(usuario, activo)` | Dibuja la barra superior, el menú (Catálogos solo para el Administrador; Avances para ambos), el menú del usuario y el contenedor `#vista`. También maneja **Cambiar contraseña**, **Restablecer datos de la demo** y **Cerrar sesión** |
+| `render()` | **El director**: revalida la sesión (`revisarSesion`), elige la pantalla según la ruta y la dibuja. Sin sesión muestra el inicio de sesión. Se ejecuta al abrir y cada vez que cambia la dirección |
+| `pintarEstructura(usuario, activo)` | Dibuja la barra superior, el menú (Catálogos solo para el Administrador), el menú del usuario y el contenedor `#vista`. También maneja **Cambiar contraseña**, **Restablecer datos de la demo** y **Cerrar sesión** |
 | `vista()` | Devuelve `#vista`, donde cada pantalla dibuja su contenido |
 
 ### 4.12 Pantallas (vistas)
@@ -295,7 +293,7 @@ Cada pantalla es una función `vistaXxx()` que **escribe su HTML** en `#vista` y
 | `vistaRecepciones()` | `#/recepciones` | Listado con filtros y paginación | `pintar()` |
 | `vistaNuevaRecepcion(usuario)` | `#/recepciones/nueva` | Formulario de 3 secciones + resumen lateral | Ver tabla siguiente |
 | `vistaComprobante(usuario, id, parametros)` | `#/comprobante/5` | Comprobante imprimible. Con `?nueva=1` muestra "Se registró…" | — |
-| `vistaInventario(usuario, parametros)` | `#/inventario` | Filtros, tabla y acciones ver / editar / eliminar / reactivar. Los eliminados muestran "Eliminado por … el …" | `pintarSelectores()`, `pintar()` |
+| `vistaInventario(usuario, parametros)` | `#/inventario` | Filtros, tabla y acciones ver / editar / dar de baja / reactivar. Los dados de baja muestran "Dado de baja por … el …" | `pintarSelectores()`, `pintar()` |
 | `abrirDetalle(registro)` | (ventana) | Datos del material, aviso de baja con quién y cuándo, recepciones de origen e historial | — |
 | `abrirEdicion(registro, alGuardar)` | (ventana) | Edición de **estado y origen** únicamente | — |
 | `vistaMovimientos(usuario, parametros)` | `#/movimientos` | Formulario de salida + historial | `cargarMateriales()`, `actualizarStock()`, `pintarHistorial()` |
@@ -304,8 +302,6 @@ Cada pantalla es una función `vistaXxx()` que **escribe su HTML** en `#vista` y
 | `formularioRegla(alGuardar)` | (ventana) | Crear una regla de documentos | — |
 | `conflictoRegla(...)` | — | Detecta reglas **repetidas o redundantes** (como el 409 de la API) | — |
 | `cambiarEstado(clave, registro, activar, alTerminar)` | — | Desactiva o reactiva. Bloquea desactivar un documento que exigen reglas activas, y reactivar algo cuyo "padre" está inactivo | — |
-| `vistaAvances(usuario)` | `#/avances` | Página para el jurado: cifras, etapas, 8 mejoras de seguridad e instalador | `pintarAvances`, `contenidoAvances`, `probarMejora` |
-| `vistaAvancesPublica()` | `#/avances` (sin sesión) | La misma página con una barra sencilla y el botón **Iniciar sesión** | — |
 
 **Funciones internas de `vistaNuevaRecepcion`** (la pantalla más compleja):
 
@@ -334,20 +330,16 @@ Cada pantalla es una función `vistaXxx()` que **escribe su HTML** en `#vista` y
 | `filtrosRecepciones`, `filtrosInventario`, `filtrosMovimientos`, `filtrosCatalogo` | Los filtros y la página actual de cada listado. Se recuerdan al ir y volver entre pantallas |
 | `CATALOGOS` | **Configuración de las 7 pestañas de Catálogos**: tabla, títulos, singular, artículo (un/una), grupo, descripción y, si tiene "padre", su tabla y su campo (`id_categoria`, `id_subcategoria`) |
 | `nombrePadre(clave, registro)` | El registro del que depende (la categoría de una subcategoría, la subcategoría de un tipo) |
-| `MENSAJES_SESION`, `NOTAS_SIMULACION` | Textos de los avisos del inicio de sesión (`expirada`, `revocada`, `credencial`, `cerrada`, `intentos`) y la nota extra de las simulaciones |
-| `ETAPAS`, `MEJORAS`, `PASOS_INSTALADOR` | **Contenido de la página Avances.** Para agregar una etapa o cambiar un texto, edite solo estas listas |
+| `MENSAJES_SESION` | Textos de los avisos del inicio de sesión (`expirada`, `revocada`, `credencial`, `cerrada`) |
 | `etiquetaClasificacion(clave, registro)` | Texto "Categoría › Subcategoría" |
 
-### 4.13 Cambiar contraseña y Avances (línea ~2443)
+### 4.13 Cambiar contraseña (línea ~2481)
 
 | Función | Qué hace |
 |---|---|
 | `abrirCambioClave(usuario)` | Ventana **Cambiar contraseña** (igual a `layout.js`): requisitos que se marcan al escribir, contraseña actual correcta, nueva distinta de la actual y confirmación igual. Al guardar sube `clave_version`: las otras pestañas de ese usuario se cierran con «Su contraseña cambió», y esta sigue abierta |
-| `contenidoAvances(usuario)` | HTML de la página a partir de `ETAPAS`, `MEJORAS` y `PASOS_INSTALADOR`. Sin sesión, los botones que la necesitan dicen "Inicie sesión para probarlo" |
-| `probarMejora(accion, usuario)` | Botones **Probar** de las mejoras: `revocada`, `credencial` y `expirada` (simulan el H2), `intentos` (H4), `clave` (H3) y `xss` (H5) |
-| `pintarAvances(contenedor, usuario)` | Dibuja la página y conecta los botones `data-probar` y los saltos `data-saltar` |
 
-### 4.14 Arranque (línea ~2718)
+### 4.14 Arranque (línea ~2554)
 
 Al final del archivo: `cargarDatos()` → revalida la sesión con cada clic y cuando otra pestaña cambia los datos (evento `storage`) → escucha los cambios de dirección (`hashchange`, que además cierra una ventana abierta) → `render()`.
 
@@ -374,10 +366,9 @@ Equivalencia con las tablas reales de MariaDB:
 | `movimientos` | `movimiento` | id, **tipo** (ENTRADA/SALIDA), cantidad, fecha, destino, observacion, id_registro, id_recepcion, id_usuario |
 | `secuencias` | `AUTO_INCREMENT` | Último id usado por tabla |
 | `version` | — | Versión del formato de datos (ahora `2`) |
-| `reactivarTrasSimulacion`, `simulacionCredencial` | — | Marcas temporales de las simulaciones de Avances (se borran al mostrar el aviso) |
 
 Reglas que se respetan igual que en la base real:
-- **Eliminación lógica**: nada se borra, se marca `activo: 0` con `fecha_baja` e `id_usuario_baja`.
+- **Baja lógica**: nada se borra, se marca `activo: 0` con `fecha_baja` e `id_usuario_baja`.
 - Una **ENTRADA** siempre tiene `id_recepcion`; una **SALIDA** siempre tiene `destino`.
 - El stock **nunca** queda negativo.
 - El código `REC-AAAA-NNNNNN` es correlativo por año.
@@ -390,15 +381,14 @@ Reglas que se respetan igual que en la base real:
 
 | Dirección | Pantalla | Rol |
 |---|---|---|
-| `#/` | Inicio de sesión (`?sesion=expirada`, `revocada`, `credencial`, `cerrada` o `intentos` muestra el aviso; `&demo=1` agrega la nota de simulación) | Sin sesión |
+| `#/` | Inicio de sesión (`?sesion=expirada`, `revocada`, `credencial` o `cerrada` muestra el aviso) | Sin sesión |
 | `#/inicio` | Inicio | Ambos |
 | `#/recepciones` | Listado de recepciones | Ambos |
 | `#/recepciones/nueva` | Nueva recepción | Ambos |
 | `#/comprobante/{id}` | Comprobante (`?nueva=1` muestra el aviso de éxito) | Ambos |
-| `#/inventario` | Inventario (`?estado=disponible` filtra, `?id=5` abre el detalle, `?eliminados=1` muestra también los eliminados) | Ambos |
+| `#/inventario` | Inventario (`?estado=disponible` filtra, `?id=5` abre el detalle, `?eliminados=1` muestra también los dados de baja) | Ambos |
 | `#/movimientos` | Movimientos (`?id_registro=5` preselecciona el material) | Ambos |
 | `#/catalogos/{pestaña}` | Catálogos: `categorias`, `subcategorias`, `tipos`, `unidades`, `procedencias`, `documentos`, `reglas` | Solo Administrador |
-| `#/avances` | Avances del proyecto | Ambos, y también sin sesión |
 
 Las rutas se registran en el objeto `vistas` dentro de `render()`.
 
@@ -410,17 +400,15 @@ La demo no pone `onclick` en el HTML. Cada botón lleva un atributo `data-…` y
 
 | Atributo | Dónde | Qué dispara |
 |---|---|---|
-| `data-accion` + `data-id` | Botones de las tablas | `ver`, `editar`, `eliminar`, `reactivar`, `desactivar` sobre el registro `id` |
+| `data-accion` + `data-id` | Botones de las tablas | `ver`, `editar`, `eliminar` (dar de baja), `reactivar`, `desactivar` sobre el registro `id` |
 | `data-pagina` | Paginación | Ir a esa página |
 | `data-limpiar` | Filtros | Borrar los filtros |
 | `data-menu` | Menú del usuario | `clave`, `restablecer` o `salir` |
 | `data-cambiar-rol` | Inicio de sesión | Mover la cortina al formulario `admin` u `operador` |
-| `data-rellenar` | Inicio de sesión | Rellenar la cuenta de la demo del rol visible |
+| `data-rellenar` (`admin` u `operador`) | Inicio de sesión | Elegir ese rol y rellenar su cuenta de la demo |
 | `data-desbloquear` | Inicio de sesión | Quitar el bloqueo por intentos (solo en la demo) |
 | `data-ver` | Cambiar contraseña | Mostrar u ocultar ese campo |
 | `data-requisito` | Cambiar contraseña | Requisito que se marca al escribir |
-| `data-probar` | Avances | Simulación o prueba de una mejora de seguridad |
-| `data-saltar` | Avances | Bajar a una sección de la misma página |
 | `data-nuevo` | Catálogos | Abrir el formulario de nuevo registro |
 | `data-material` / `data-documento` | Nueva recepción | Identifican la fila (su `uid`) |
 | `data-campo` | Nueva recepción | Nombre del campo de la fila (`id_tipo`, `cantidad`…) |
@@ -453,7 +441,7 @@ La demo no pone `onclick` en el HTML. Cada botón lleva un atributo `data-…` y
 | `--eco-grafito` | `#23302c` | Texto principal |
 | `--eco-piedra` | `#66736d` | Texto secundario |
 | `--eco-borde` | `#d6ddd9` | Bordes |
-| `--eco-teja` / `--eco-teja-claro` | `#8a3a2f` / `#f6e9e6` | Peligro: eliminar, peligroso, salidas |
+| `--eco-teja` / `--eco-teja-claro` | `#8a3a2f` / `#f6e9e6` | Peligro: dar de baja, peligroso, salidas |
 | `--eco-radio`, `--eco-sombra` | — | Esquinas y sombra de las tarjetas |
 
 ### 8.2 Clases por sección
@@ -467,11 +455,10 @@ La demo no pone `onclick` en el HTML. Cada botón lleva un atributo `data-…` y
 | **Tablas** | `tabla-eco`, `celda-principal`, `celda-secundaria`, `cantidad`, `cantidad-entrada`, `cantidad-salida`, `codigo`, `enlace-material`, `numero-registro`, `estado-vacio`, `fila-inactiva`, `celda-origen`, `acciones-fila`, `boton-accion` (`.peligro`), `paginacion` | Todas las tablas, cantidades en verde o rojo, códigos REC, botones de icono |
 | **Insignias** | `insignia` + `insignia-disponible`, `-clasificado`, `-procesado`, `-activo`, `-inactivo`, `-entrada`, `-salida`, `-peligroso`, `-neutra` | Etiquetas de estado redondeadas |
 | **Filtros** | `filtros`, `filtros-3`, `filtros-auto`, `filtro-ancho`, `filtros-botones`, `al-final`, `filtro-check` | Barra de filtros en cuadrícula, adaptable al teléfono |
-| **Inicio de sesión** | `acceso`, `acceso-tarjeta` (`data-rol`), `acceso-lado`, `acceso-formulario`, `acceso-rol-icono`, `acceso-titulo`, `acceso-subtitulo`, `acceso-alerta`, `campo-icono`, `boton-ver`, `aviso-mayusculas`, `contador-intentos`, `acceso-ayuda`, `acceso-cortina`, `cortina-pistas`, `cortina-marca`, `cortina-logo`, `cortina-vista`, `cortina-titulo`, `cortina-texto`, `btn-cortina`, `cortina-pie`, `acceso-selector`, `selector-opcion`, `acceso-demo`, `acceso-pie` | Igual que `login.css` del módulo real: tarjeta con cortina verde que se desliza entre los roles; en el teléfono, un selector arriba |
+| **Inicio de sesión** | `acceso`, `acceso-tarjeta` (`data-rol`), `acceso-lado`, `acceso-formulario`, `acceso-rol-icono`, `acceso-titulo`, `acceso-subtitulo`, `acceso-alerta`, `campo-icono`, `boton-ver`, `aviso-mayusculas`, `contador-intentos`, `acceso-ayuda`, `acceso-cortina`, `cortina-pistas`, `cortina-marca`, `cortina-logo`, `cortina-vista`, `cortina-titulo`, `cortina-texto`, `btn-cortina`, `cortina-pie`, `acceso-selector`, `selector-opcion`, `acceso-demo`, `acceso-demo-texto`, `acceso-demo-botones`, `acceso-pie` | Igual que `login.css` del módulo real: tarjeta con cortina verde que se desliza entre los roles; en el teléfono, un selector arriba |
 | **Cambiar contraseña** | `campo-clave`, `requisitos` (`li.cumple`), `nota-demo` | Campos con el ojo, lista de requisitos y nota de la demo |
-| **Avances** | `barra-publica`, `avances-cifras`, `cifra`, `avances-seccion`, `avances-titulo`, `avances-texto`, `linea-tiempo`, `etapa` (`.etapa-reciente`), `etapa-numero`, `etapa-cuerpo`, `etapa-enlaces`, `etiqueta-reciente`, `seguridad-grid`, `mejora`, `mejora-cabecera`, `mejora-numero`, `mejora-antes`, `mejora-ahora`, `mejora-pie`, `solo-real`, `pasos-instalador`, `paso-instalador` | Página de avances: cifras, línea de tiempo, tarjetas Antes/Ahora e instalador |
-| **Nueva recepción** | `recepcion-grid`, `recepcion-resumen`, `seccion-formulario`, `seccion-titulo`, `seccion-numero`, `seccion-ayuda`, `nota-sesion`, `fila-dinamica`, `fila-cabecera`, `fila-modo`, `boton-quitar`, `fila-documento`, `selector-pdf` (`.cargado`), `resumen-tarjeta`, `resumen-titulo`, `resumen-fila`, `resumen-subtitulo`, `requisito` (`.cumplido`), `resumen-nota` | Formulario de 3 secciones, filas de material y documento, panel de resumen |
-| **Comprobante** | `comprobante`, `comprobante-cabecera`, `comprobante-marca`, `comprobante-codigo`, `comprobante-partes`, `parte`, `huella`, `firmas`, `firma`, `comprobante-pie` | Documento imprimible |
+| **Nueva recepción** | `recepcion-grid`, `recepcion-principal`, `seccion-form`, `seccion-titulo`, `seccion-numero`, `seccion-ayuda`, `campos-grid`, `campo-2`, `campo-3`, `campo-4`, `nota-receptor`, `lista-filas`, `fila`, `fila-encabezado`, `fila-titulo`, `fila-modo`, `boton-quitar`, `documento-campos`, `selector-archivo` (`.con-archivo`), `archivo-texto`, `archivo-detalle`, `acciones-seccion`, `recepcion-resumen`, `resumen-tarjeta`, `resumen-titulo`, `resumen-datos`, `resumen-subtitulo`, `lista-exigidos` (`li.cumple`), `exigido-nombre`, `exigido-estado`, `exigido-motivo`, `exigido-vacio`, `resumen-nota`, `texto-peligro` | **Copiados de `recepciones.css` del módulo real**: formulario de 3 secciones, filas de material y documento, panel de resumen |
+| **Comprobante** | `barra-comprobante`, `comprobante`, `comprobante-encabezado`, `comprobante-marca`, `comprobante-empresa`, `comprobante-modulo`, `comprobante-codigo`, `comprobante-etiqueta`, `comprobante-numero`, `comprobante-fecha`, `comprobante-partes`, `parte`, `parte-titulo`, `parte-nombre`, `parte-datos`, `comprobante-bloque`, `bloque-titulo`, `bloque-total`, `bloque-texto`, `bloque-nota`, `tabla-comprobante`, `hash`, `nota-peligro`, `sin-dato`, `comprobante-firmas`, `firma`, `firma-linea`, `firma-nombre`, `firma-rol`, `comprobante-pie` | **Copiados de `recepciones.css` del módulo real**: documento imprimible en una hoja A4 |
 | **Inventario** | `detalle-datos`, `detalle-subtitulo`, `tabla-detalle`, `datos-fijos`, `nota` | Ventanas de detalle y edición |
 | **Movimientos** | `movimientos-grid`, `movimientos-formulario`, `indicador-stock` (`.insuficiente`) | Formulario a la izquierda e historial a la derecha; aviso de stock |
 | **Catálogos** | `pestanas`, `pestanas-grupo`, `pestanas-etiqueta`, `pestanas-lista`, `pestana` (`.activa`), `abreviatura`, `condicion`, `condicion-peligro`, `dato-fijo`, `opcion-condicion`, `opcion-ayuda`, `interruptor` | Pestañas agrupadas, condiciones de las reglas, interruptor "peligroso" |
@@ -502,7 +489,6 @@ La demo no pone `onclick` en el HTML. Cada botón lleva un atributo `data-…` y
 | Cambiar el límite de intentos o los tiempos de sesión | `app.js` | `MAX_FALLOS`, `BLOQUEO`, `INACTIVIDAD_MAXIMA`, `DURACION_MAXIMA_SESION` |
 | Cambiar un aviso del inicio de sesión | `app.js` | `MENSAJES_SESION` |
 | Cambiar la política de contraseñas | `app.js` | `REQUISITOS_CLAVE` (igual que `AuthValidator.php`) |
-| Agregar una etapa o mejora a la página Avances | `app.js` | `ETAPAS`, `MEJORAS` o `PASOS_INSTALADOR` |
 | Agregar una categoría, subcategoría o tipo de ejemplo | `app.js` | `const clasificacion = [` |
 | Marcar un tipo como peligroso | `app.js` | En `clasificacion`, cambiar el `0` por `1` del tipo |
 | Agregar o cambiar una regla de documentos de ejemplo | `app.js` | `regla("Persona natural"` |
@@ -532,16 +518,15 @@ Abra la demo con **Ctrl + F5** y la consola abierta (**F12 › Console**): no de
 - [ ] Inicio de sesión con los dos roles; la cortina se desliza; con una contraseña errónea aparece el error y el contador "n de 5".
 - [ ] Al quinto fallo el correo se bloquea, aunque después se escriba bien la contraseña; **Desbloquear ahora** lo libera.
 - [ ] Una cuenta de Operador en el formulario del Administrador muestra "Esta cuenta pertenece al rol…".
-- [ ] **Avances**: las tres simulaciones del H2 cierran la sesión con su aviso y se puede volver a entrar.
+- [ ] **Inicio de sesión**: los botones **Rellenar como Administrador** y **Rellenar como Operador/Almacenero** eligen el rol y escriben su cuenta.
 - [ ] **Cambiar contraseña**: los requisitos se marcan; con la sesión abierta en otra pestaña, esa pestaña se cierra con «Su contraseña cambió».
-- [ ] **Inventario** con eliminados: "Eliminado por … el …" en la tabla y en el detalle.
-- [ ] `#/avances` sin sesión se ve con el botón **Iniciar sesión**.
+- [ ] **Inventario** con dados de baja: "Dado de baja por … el …" en la tabla y en el detalle.
 - [ ] El Operador no ve **Catálogos**, y `#/catalogos` muestra *Acceso restringido*.
 - [ ] **Nueva recepción** de *Persona natural* con *Laptops*: pide solo el Acta, y el resumen dice "Material peligroso: No".
 - [ ] Cambiar a *Baterías de litio*: el resumen dice "Sí" y agrega el Manifiesto.
 - [ ] Un archivo que no es PDF muestra "El archivo no es un PDF válido".
 - [ ] Registrar: abre el comprobante con un código REC nuevo, y la impresión ocupa una sola hoja.
-- [ ] **Inventario**: filtros, detalle, editar, eliminar; como Administrador, reactivar.
+- [ ] **Inventario**: filtros, detalle, editar, dar de baja; como Administrador, reactivar.
 - [ ] **Movimientos**: una salida mayor al stock se bloquea; una válida descuenta el stock.
 - [ ] **Catálogos**: un nombre duplicado muestra el error; una regla repetida muestra el error; desactivar un documento usado por reglas se bloquea.
 - [ ] Vista de teléfono (**F12 › icono de teléfono**, 390 px): sin desplazamiento horizontal de la página.
@@ -560,7 +545,6 @@ La demo concentra en un solo archivo lo que el módulo real reparte en varias ca
 | `registrarFallo`, `tiempoBloqueado` | `backend/helpers/LimiteIntentos.php` (por correo e IP, en `backend/storage/intentos`) |
 | `abrirCambioClave`, `REQUISITOS_CLAVE` | `frontend/components/layout.js` (ventana Cambiar contraseña) → `PUT /api/auth/password`, validado en `AuthValidator.php` |
 | `darDeBaja`, `reactivarMaterial` | `backend/models/RegistroInventario.php` (`fecha_baja`, `id_usuario_baja`, migración 014) |
-| `vistaAvances` | No existe en el módulo real: es solo para presentar el proyecto |
 | `pintarEstructura`, `render` | `frontend/components/layout.js` (`iniciarPagina`, menú según el rol) |
 | `notificar` | `frontend/components/notificaciones.js` |
 | `confirmar` | `frontend/components/confirmar.js` |

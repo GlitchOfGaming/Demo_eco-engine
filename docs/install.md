@@ -26,7 +26,7 @@ demo/
 
 1. Guarde los archivos en una carpeta, por ejemplo `Documentos\eco-engine-demo`.
 2. Haga doble clic en **`index.html`**. Se abre en su navegador predeterminado.
-3. Elija el rol, pulse **Rellenar** en el recuadro de cuentas de la demo y luego **Iniciar sesión**.
+3. Pulse **Rellenar como Administrador** o **Rellenar como Operador/Almacenero**, en el recuadro de cuentas de la demo, y luego **Iniciar sesión**.
 
 ## Opción 2: con Live Server en VS Code (recomendada para presentar)
 
@@ -56,7 +56,7 @@ Son cuentas **solo de la demo**. Si cambia la contraseña desde el menú del usu
 
 ## Para la presentación
 
-- La página **Avances del proyecto** se abre sin iniciar sesión: botón **Ver los avances del proyecto** en el inicio de sesión, o la dirección `index.html#/avances`.
+- Para entrar rápido, use los botones **Rellenar como Administrador** o **Rellenar como Operador/Almacenero**, debajo del inicio de sesión, y pulse **Iniciar sesión**.
 - Para mostrar que una sesión se cierra cuando cambia la contraseña, abra la demo en **dos pestañas** con el mismo usuario y cambie la contraseña en una de ellas.
 
 ## Volver a empezar

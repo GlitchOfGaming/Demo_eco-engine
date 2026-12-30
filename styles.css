@@ -1038,11 +1038,41 @@ a.codigo:hover {
   border: 1px dashed var(--eco-salvia);
   border-radius: 0.8rem;
 }
+.acceso-demo-texto {
+  flex-basis: 100%;
+  margin: 0;
+}
+.acceso-demo-botones {
+  flex-basis: 100%;
+}
+.acceso-demo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.acceso-demo-botones .btn {
+  flex: 1 1 16rem; /* lado a lado; en el teléfono, uno debajo del otro */
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  text-align: left;
+  white-space: normal;
+}
+.acceso-demo-botones .btn svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.acceso-demo-botones small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--eco-piedra);
+}
 .acceso-demo code {
   color: var(--eco-pino-oscuro);
-}
-.acceso-demo .btn {
-  white-space: nowrap;
 }
 
 @keyframes aparecer {
@@ -1214,273 +1244,818 @@ a.codigo:hover {
 }
 
 /* =====================================================================
-   Avances del proyecto (página para el jurado)
+   Recepciones: formulario y comprobante
+   Copiados de frontend/assets/css/recepciones.css del módulo real
    ===================================================================== */
 
-.barra-publica {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.avances-cifras {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.85rem;
-  margin-bottom: 1.75rem;
-}
-.cifra {
-  padding: 1rem 1.1rem;
-  background: var(--eco-blanco);
-  border: 1px solid var(--eco-borde);
-  border-radius: var(--eco-radio);
-  box-shadow: var(--eco-sombra);
-}
-.cifra strong {
-  display: block;
-  font-size: 1.9rem;
-  line-height: 1.1;
-  font-weight: 700;
-  color: var(--eco-pino-oscuro);
-}
-.cifra span {
-  font-size: 0.82rem;
-  color: var(--eco-piedra);
-}
-.avances-seccion {
-  margin-bottom: 2rem;
-}
-.avances-titulo {
-  margin: 0 0 0.3rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-.avances-titulo code {
-  font-size: 0.95em;
-  color: var(--eco-pino-oscuro);
-}
-.avances-texto {
-  margin: 0 0 1.1rem;
-  color: var(--eco-piedra);
-  max-width: 52rem;
-}
-
-/* Línea de tiempo */
-.linea-tiempo {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  position: relative;
-}
-.linea-tiempo::before {
-  content: "";
-  position: absolute;
-  left: 1.05rem;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 2px;
-  background: var(--eco-borde);
-}
-.etapa {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.1rem minmax(0, 1fr);
-  gap: 1rem;
-  padding-bottom: 1rem;
-}
-.etapa-numero {
-  position: relative;
-  z-index: 1;
-  width: 2.1rem;
-  height: 2.1rem;
-  display: grid;
-  place-items: center;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--eco-blanco);
-  background: var(--eco-pino);
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px var(--eco-niebla);
-}
-.etapa-reciente .etapa-numero {
-  background: var(--eco-cobre);
-}
-.etapa-cuerpo {
-  padding: 0.85rem 1.1rem;
-  background: var(--eco-blanco);
-  border: 1px solid var(--eco-borde);
-  border-radius: var(--eco-radio);
-  box-shadow: var(--eco-sombra);
-}
-.etapa-cuerpo h3 {
-  margin: 0 0 0.3rem;
-  font-size: 1rem;
-  font-weight: 700;
-}
-.etapa-cuerpo p {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--eco-piedra);
-}
-.etapa-cuerpo ul {
-  margin: 0.45rem 0 0;
-  padding-left: 1.1rem;
-  font-size: 0.875rem;
-  color: var(--eco-grafito);
-}
-.etapa-enlaces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.6rem;
-}
-.etiqueta-reciente {
-  margin-left: 0.4rem;
-  padding: 0.1rem 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--eco-cobre);
-  background: #f6ede6;
-  border-radius: 1rem;
-  vertical-align: middle;
-}
-
-/* Tarjetas de seguridad */
-.seguridad-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-.mejora {
-  display: flex;
-  flex-direction: column;
-  padding: 1.1rem 1.2rem;
-  background: var(--eco-blanco);
-  border: 1px solid var(--eco-borde);
-  border-radius: var(--eco-radio);
-  box-shadow: var(--eco-sombra);
-}
-.mejora-cabecera {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 0.75rem;
-}
-.mejora-numero {
-  flex: none;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--eco-pino-oscuro);
-  background: var(--eco-salvia-claro);
-  border-radius: 0.4rem;
-}
-.mejora-cabecera h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-}
-.mejora-antes,
-.mejora-ahora {
-  margin: 0 0 0.5rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.875rem;
-  border-radius: 0.5rem;
-}
-.mejora-antes {
-  color: #6b3229;
-  background: var(--eco-teja-claro);
-}
-.mejora-ahora {
-  color: var(--eco-pino-oscuro);
-  background: var(--eco-salvia-claro);
-}
-.mejora-antes strong,
-.mejora-ahora strong {
-  display: block;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.mejora-pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: auto;
-  padding-top: 0.5rem;
-}
-.mejora-pie .btn {
-  font-size: 0.82rem;
-  padding: 0.3rem 0.75rem;
-}
-.solo-real {
-  font-size: 0.78rem;
-  color: var(--eco-piedra);
-}
-.solo-real::before {
-  content: "●";
-  margin-right: 0.35rem;
-  color: var(--eco-salvia);
-}
-
-/* Pasos del instalador */
-.pasos-instalador {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.85rem;
-  counter-reset: paso;
-}
-.paso-instalador {
-  position: relative;
-  padding: 1rem 1.1rem 1rem;
-  background: var(--eco-blanco);
-  border: 1px solid var(--eco-borde);
-  border-radius: var(--eco-radio);
-}
-.paso-instalador::before {
-  counter-increment: paso;
-  content: counter(paso);
-  display: inline-grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--eco-blanco);
-  background: var(--eco-pino);
-  border-radius: 50%;
-}
-.paso-instalador h3 {
-  margin: 0 0 0.25rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-.paso-instalador p {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--eco-piedra);
+/* * Distribución: contenido a la izquierda y resumen a la derecha */
+.recepcion-grid {
+  display: grid; /* dos columnas */
+  grid-template-columns: minmax(0, 1fr) 20rem; /* formulario flexible y resumen de ancho fijo */
+  gap: 1.5rem; /* separación entre columnas */
+  align-items: start; /* el resumen no se estira hasta el final */
 }
 
 @media (max-width: 991.98px) {
-  .avances-cifras {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .pasos-instalador {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .seguridad-grid {
-    grid-template-columns: 1fr;
+  .recepcion-grid {
+    grid-template-columns: 1fr; /* en tabletas y móviles, el resumen pasa debajo */
   }
 }
-@media (max-width: 575.98px) {
-  .avances-cifras {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+/* * Columna principal con las tres secciones */
+.recepcion-principal {
+  display: flex; /* secciones apiladas */
+  flex-direction: column; /* una debajo de otra */
+  gap: 1.25rem; /* separación entre secciones */
+}
+
+/* * Secciones del formulario (1 Datos de la entrega, 2 Materiales, 3 Documentos) */
+.seccion-form {
+  min-width: 0; /* evita que el fieldset se desborde en pantallas angostas */
+  margin: 0; /* sin margen propio del fieldset */
+  padding: 1.35rem 1.5rem 1.5rem; /* espacio interior */
+  background: var(--eco-blanco); /* tarjeta blanca */
+  border: 1px solid var(--eco-borde); /* borde gris claro */
+  border-radius: 0.875rem; /* esquinas redondeadas */
+}
+
+/* * Título de la sección (legend) con su número */
+.seccion-titulo {
+  float: left; /* queda dentro de la tarjeta, no sobre el borde */
+  display: flex; /* número y texto en una fila */
+  align-items: center; /* centrados en vertical */
+  gap: 0.65rem; /* separación entre número y texto */
+  width: 100%; /* ocupa toda la fila */
+  margin: 0 0 0.35rem; /* pequeño espacio con la ayuda */
+  font-size: 1.05rem; /* tamaño del título */
+  font-weight: 650; /* casi negrita */
+  color: var(--eco-grafito); /* texto oscuro */
+}
+
+/* * Círculo con el número de la sección */
+.seccion-numero {
+  width: 1.65rem; /* tamaño del círculo */
+  height: 1.65rem; /* alto del círculo (igual al ancho) */
+  display: grid; /* centra el número */
+  place-items: center; /* número centrado en ambos ejes */
+  border-radius: 50%; /* forma circular */
+  font-size: 0.8rem; /* tamaño del número */
+  font-weight: 700; /* número en negrita */
+  color: var(--eco-blanco); /* número blanco */
+  background: var(--eco-pino); /* círculo verde pino */
+}
+
+.seccion-titulo + * {
+  clear: left; /* lo que sigue al título empieza debajo de él */
+}
+
+/* * Texto de ayuda bajo el título */
+.seccion-ayuda {
+  margin: 0 0 1.1rem 2.3rem; /* alineado con el texto del título, no con el número */
+  font-size: 0.875rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+.seccion-form > .campos-grid {
+  margin-top: 1.1rem; /* espacio entre el título y los campos */
+}
+
+/* * Cuadrícula de campos (4 columnas) */
+.campos-grid {
+  display: grid; /* cuadrícula */
+  grid-template-columns: repeat(4, minmax(0, 1fr)); /* 4 columnas del mismo ancho */
+  gap: 0.9rem 1rem; /* separación vertical y horizontal */
+}
+
+.campo-2 { 
+  grid-column: span 2; /* campo que ocupa 2 columnas */
+}
+
+.campo-3 { 
+  grid-column: span 3; /* campo que ocupa 3 columnas */
+}
+.campo-4 { 
+  grid-column: 1 / -1; /* campo a todo el ancho */
+}
+
+/* * En tabletas: 2 columnas; los campos anchos ocupan toda la fila */
+@media (max-width: 767.98px) {
+  .campos-grid {
+    grid-template-columns: 1fr 1fr; /* 2 columnas */
   }
-  .pasos-instalador {
+  .campo-2,
+  .campo-3,
+  .campo-4 {
+    grid-column: 1 / -1; /* a todo el ancho */
+  }
+}
+
+/* * En móviles: un campo por fila */
+@media (max-width: 575.98px) {
+  .campos-grid {
+    grid-template-columns: 1fr; /* 1 columna */
+  }
+}
+
+/* * Nota "Recibe: nombre del usuario" (lo toma de la sesión) */
+.nota-receptor {
+  margin: 1rem 0 0; /* espacio con los campos */
+  padding: 0.6rem 0.85rem; /* espacio interior */
+  font-size: 0.85rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+  background: #f7f9f8; /* fondo gris muy claro */
+  border-radius: 0.5rem; /* esquinas redondeadas */
+}
+
+.nota-receptor strong {
+  color: var(--eco-grafito); /* el nombre del receptor en oscuro */
+}
+
+/* * Filas de materiales y de documentos */
+.lista-filas {
+  display: flex; /* filas apiladas */
+  flex-direction: column; /* una debajo de otra */
+  gap: 0.85rem; /* separación entre filas */
+}
+
+/* * Cada material o documento agregado */
+.fila {
+  padding: 1rem 1.1rem 1.1rem; /* espacio interior */
+  border: 1px solid var(--eco-borde); /* borde gris claro */
+  border-radius: 0.75rem; /* esquinas redondeadas */
+  background: #fbfcfb; /* fondo casi blanco para distinguirla de la sección */
+}
+
+/* * Encabezado de la fila: "Material 1", modo y botón quitar */
+.fila-encabezado {
+  display: flex; /* elementos en una fila */
+  align-items: center; /* centrados en vertical */
+  gap: 0.6rem; /* separación entre elementos */
+  margin-bottom: 0.75rem; /* espacio con los campos */
+}
+
+.fila-titulo {
+  font-size: 0.9rem; /* tamaño del título */
+  font-weight: 650; /* casi negrita */
+}
+
+/* * "Material nuevo" o "Suma a un material del inventario" */
+.fila-modo {
+  font-size: 0.78rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+.fila-encabezado .boton-quitar {
+  margin-left: auto; /* el botón quitar se va a la derecha */
+}
+
+/* * Botón de la papelera para quitar una fila */
+.boton-quitar {
+  width: 2rem; /* tamaño del botón */
+  height: 2rem; /* alto del botón (igual al ancho) */
+  flex: none; /* no se deforma */
+  display: grid; /* centra el icono */
+  place-items: center; /* icono centrado en ambos ejes */
+  border: 0; /* sin borde */
+  border-radius: 0.45rem; /* esquinas redondeadas */
+  background: transparent; /* sin fondo */
+  color: var(--eco-piedra); /* icono gris */
+}
+
+.boton-quitar svg {
+  width: 1rem; /* tamaño del icono */
+  height: 1rem; /* alto del icono (igual al ancho) */
+}
+
+.boton-quitar:hover {
+  color: #7d3127; /* icono rojo teja al pasar el cursor */
+  background: #f6e9e6; /* fondo rosado muy claro */
+}
+
+.boton-quitar:focus-visible {
+  outline: 2px solid var(--eco-salvia); /* contorno salvia al navegar con el teclado */
+  outline-offset: 1px; /* separado del borde */
+}
+
+/* * Unidad de medida a la derecha del campo Cantidad (kg, und...) */
+.input-group-text {
+  min-width: 3rem; /* ancho mínimo para que no salte al cambiar de unidad */
+  justify-content: center; /* texto centrado */
+  font-size: 0.85rem; /* texto pequeño */
+  font-weight: 600; /* seminegrita */
+  color: var(--eco-piedra); /* gris */
+  background: #f1f4f2; /* fondo gris claro */
+  border-color: var(--eco-borde); /* borde gris claro */
+}
+
+/* * Campos de cada documento: tipo, archivo y botón quitar */
+.documento-campos {
+  display: grid; /* cuadrícula */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; /* tipo, archivo (más ancho) y papelera */
+  gap: 0.75rem 1rem; /* separación vertical y horizontal */
+  align-items: start; /* alineados arriba */
+}
+
+.documento-campos .boton-quitar {
+  margin-top: 1.75rem; /* a la altura de los campos, no de las etiquetas */
+}
+
+/* * En móviles: tipo y papelera arriba, archivo debajo */
+@media (max-width: 767.98px) {
+  .documento-campos {
+    grid-template-columns: 1fr auto; /* campo y papelera */
+  }
+
+  .documento-campos > div:nth-child(2) {
+    grid-column: 1 / 2; /* el archivo en la primera columna */
+    grid-row: 2; /* en la segunda fila */
+  }
+
+  .documento-campos .boton-quitar {
+    grid-column: 2; /* la papelera a la derecha */
+    grid-row: 1; /* en la primera fila */
+  }
+}
+
+/* * El campo de archivo real queda oculto pero accesible con el teclado */
+.archivo-oculto {
+  position: absolute; /* fuera del flujo de la página */
+  width: 1px; /* tamaño mínimo */
+  height: 1px; /* alto mínimo */
+  opacity: 0; /* invisible */
+  pointer-events: none; /* no recibe clics (los recibe la etiqueta) */
+}
+
+/* * Área punteada "Seleccionar PDF" */
+.selector-archivo {
+  display: flex; /* icono, nombre y tamaño en una fila */
+  align-items: center; /* centrados en vertical */
+  gap: 0.6rem; /* separación entre elementos */
+  min-height: 2.4rem; /* misma altura que un campo de texto */
+  padding: 0.4rem 0.75rem; /* espacio interior */
+  border: 1px dashed #b9c4be; /* borde punteado: invita a elegir un archivo */
+  border-radius: var(--eco-radio); /* esquinas como los demás campos */
+  background: var(--eco-blanco); /* fondo blanco */
+  color: var(--eco-pino); /* texto verde pino */
+  font-size: 0.9rem; /* tamaño del texto */
+  font-weight: 600; /* seminegrita */
+  cursor: pointer; /* cursor de mano */
+  transition: border-color 0.15s ease, background-color 0.15s ease; /* cambio suave al pasar el cursor */
+}
+
+.selector-archivo svg {
+  width: 1.15rem; /* tamaño del icono */
+  height: 1.15rem; /* alto del icono (igual al ancho) */
+  flex: none; /* no se deforma */
+}
+
+.selector-archivo:hover {
+  border-color: var(--eco-salvia); /* borde salvia al pasar el cursor */
+  background: #f7f9f8; /* fondo gris muy claro */
+}
+
+.selector-archivo:has(+ .archivo-oculto:focus-visible) {
+  outline: 2px solid var(--eco-salvia); /* contorno cuando el campo oculto tiene el foco del teclado */
+  outline-offset: 2px; /* separado del borde */
+}
+
+/* * Nombre del archivo elegido */
+.archivo-texto {
+  overflow: hidden; /* recorta los nombres largos */
+  text-overflow: ellipsis; /* y los termina en "..." */
+  white-space: nowrap; /* en una sola línea */
+  min-width: 0; /* permite que se encoja */
+}
+
+/* * Tamaño del archivo (por ejemplo, "1,2 MB") */
+.archivo-detalle {
+  margin-left: auto; /* a la derecha */
+  flex: none; /* no se encoge */
+  font-size: 0.78rem; /* texto pequeño */
+  font-weight: 500; /* peso medio */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Con un archivo ya elegido: borde continuo y fondo salvia */
+.selector-archivo.con-archivo {
+  border-style: solid; /* borde continuo */
+  border-color: #c9d8cf; /* borde salvia */
+  background: var(--eco-salvia-claro); /* fondo salvia claro */
+  color: var(--eco-pino-oscuro); /* texto verde pino oscuro */
+}
+
+/* * Con error (no es PDF o supera los 5 MB) */
+.selector-archivo.is-invalid {
+  border-color: var(--bs-form-invalid-border-color); /* borde rojo teja */
+  background: #fbf3f1; /* fondo rosado muy claro */
+}
+
+/* * Botones al final de cada sección (Añadir material, Añadir documento) */
+.acciones-seccion {
+  display: flex; /* botones en una fila */
+  flex-wrap: wrap; /* bajan si no caben */
+  gap: 0.5rem; /* separación entre botones */
+  margin-top: 1rem; /* espacio con las filas */
+}
+
+/* * Mensaje de error de toda la sección (por ejemplo, "Falta el manifiesto") */
+.error-seccion {
+  margin-top: 0.85rem; /* espacio con lo anterior */
+  padding: 0.6rem 0.85rem; /* espacio interior */
+  font-size: 0.875rem; /* texto pequeño */
+  color: #7d3127; /* texto rojo teja */
+  background: #f6e9e6; /* fondo rosado muy claro */
+  border: 1px solid #e9cdc7; /* borde rosado suave */
+  border-radius: 0.5rem; /* esquinas redondeadas */
+}
+
+/* * Resumen lateral (totales y documentos exigidos) */
+.recepcion-resumen {
+  position: sticky; /* acompaña al desplazarse por el formulario */
+  top: 5.5rem; /* queda bajo la barra de navegación */
+}
+
+@media (max-width: 991.98px) {
+  .recepcion-resumen {
+    position: static; /* en tabletas y móviles queda fijo al final */
+  }
+}
+
+.resumen-tarjeta {
+  padding: 1.25rem; /* espacio interior */
+  background: var(--eco-blanco); /* tarjeta blanca */
+  border: 1px solid var(--eco-borde); /* borde gris claro */
+  border-radius: 0.875rem; /* esquinas redondeadas */
+}
+
+.resumen-titulo {
+  margin: 0 0 0.85rem; /* espacio con los datos */
+  font-size: 1rem; /* tamaño del título */
+  font-weight: 650; /* casi negrita */
+}
+
+/* * Subtítulo "Documentos exigidos" */
+.resumen-subtitulo {
+  margin: 1.15rem 0 0.6rem; /* espacio arriba y abajo */
+  font-size: 0.75rem; /* texto pequeño */
+  font-weight: 600; /* seminegrita */
+  letter-spacing: 0.06em; /* letras separadas */
+  text-transform: uppercase; /* en mayúsculas */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Lista de totales: Materiales, Peligrosos, Documentos */
+.resumen-datos {
+  margin: 0; /* sin margen propio */
+}
+
+.resumen-datos > div {
+  display: flex; /* etiqueta y valor en una fila */
+  justify-content: space-between; /* etiqueta a la izquierda, valor a la derecha */
+  padding: 0.45rem 0; /* espacio arriba y abajo */
+  font-size: 0.9rem; /* tamaño del texto */
+  border-bottom: 1px solid #edf1ee; /* línea suave entre datos */
+}
+
+.resumen-datos dt {
+  font-weight: 400; /* etiqueta en peso normal */
+  color: var(--eco-piedra); /* gris */
+}
+
+.resumen-datos dd {
+  margin: 0; /* sin sangría */
+  font-weight: 650; /* valor casi negrita */
+  font-variant-numeric: tabular-nums; /* cifras del mismo ancho */
+}
+
+/* * Número de materiales peligrosos cuando es mayor que cero */
+.texto-peligro {
+  color: #7d3127; /* rojo teja */
+}
+
+/* * Lista de documentos exigidos (Pendiente / Adjuntado) */
+.lista-exigidos {
+  list-style: none; /* sin viñetas */
+  margin: 0 0 1.25rem; /* espacio con el botón Registrar */
+  padding: 0; /* sin sangría */
+  display: flex; /* elementos apilados */
+  flex-direction: column; /* uno debajo de otro */
+  gap: 0.45rem; /* separación entre elementos */
+}
+
+/* * Documento pendiente: tono arena */
+.lista-exigidos li {
+  display: grid; /* nombre y estado arriba, motivo abajo */
+  grid-template-columns: 1fr auto; /* nombre flexible y estado a la derecha */
+  gap: 0.1rem 0.5rem; /* separación vertical y horizontal */
+  padding: 0.55rem 0.7rem; /* espacio interior */
+  font-size: 0.85rem; /* texto pequeño */
+  border: 1px solid #ecdcc9; /* borde arena */
+  border-radius: 0.5rem; /* esquinas redondeadas */
+  background: #fbf6ef; /* fondo arena muy claro */
+}
+
+.exigido-nombre {
+  font-weight: 600; /* nombre del documento en seminegrita */
+}
+
+/* * "Pendiente" o "Adjuntado" */
+.exigido-estado {
+  font-size: 0.75rem; /* texto pequeño */
+  font-weight: 600; /* seminegrita */
+  color: #8a5a3a; /* cobre oscuro mientras está pendiente */
+  align-self: center; /* centrado en vertical */
+}
+
+/* * Por qué se exige (procedencia o material peligroso) */
+.exigido-motivo {
+  grid-column: 1 / -1; /* ocupa toda la fila de abajo */
+  font-size: 0.75rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Documento ya adjuntado: tono salvia */
+.lista-exigidos li.cumple {
+  border-color: #c9d8cf; /* borde salvia */
+  background: var(--eco-salvia-claro); /* fondo salvia claro */
+}
+
+.lista-exigidos li.cumple .exigido-estado {
+  color: var(--eco-pino); /* "Adjuntado" en verde pino */
+}
+
+/* * Mensaje cuando todavía no hay documentos exigidos */
+.lista-exigidos li.exigido-vacio {
+  display: block; /* texto simple, sin cuadrícula */
+  border: 1px dashed var(--eco-borde); /* borde punteado */
+  background: #f7f9f8; /* fondo gris muy claro */
+  color: var(--eco-piedra); /* gris */
+  font-size: 0.82rem; /* texto pequeño */
+}
+
+/* * Nota bajo el botón Registrar */
+.resumen-nota {
+  margin: 0.85rem 0 0; /* espacio con el botón */
+  font-size: 0.78rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+  text-align: center; /* centrada */
+}
+
+.mt-2 {
+  margin-top: 0.5rem; /* pequeño espacio arriba (utilidad) */
+}
+
+/* * Barra superior: Volver e Imprimir (no sale en la impresión) */
+.barra-comprobante {
+  display: flex; /* enlace y botones en una fila */
+  flex-wrap: wrap; /* bajan si no caben */
+  align-items: center; /* centrados en vertical */
+  justify-content: space-between; /* Volver a la izquierda, botones a la derecha */
+  gap: 0.75rem; /* separación mínima */
+  margin-bottom: 1.25rem; /* espacio con el comprobante */
+}
+
+.barra-comprobante .enlace-volver {
+  margin: 0; /* sin el espacio inferior de otras pantallas */
+}
+
+/* * Hoja del comprobante */
+.comprobante {
+  max-width: 60rem; /* ancho parecido a una hoja */
+  margin: 0 auto; /* centrada */
+  padding: 2.5rem 2.75rem; /* márgenes de la hoja */
+  background: var(--eco-blanco); /* hoja blanca */
+  border: 1px solid var(--eco-borde); /* borde gris claro */
+  border-radius: 0.875rem; /* esquinas redondeadas */
+  box-shadow: var(--eco-sombra); /* sombra suave, como papel sobre la mesa */
+}
+
+.comprobante-encabezado {
+  display: flex; /* marca y código en una fila */
+  flex-wrap: wrap; /* el código baja en pantallas angostas */
+  justify-content: space-between; /* marca a la izquierda, código a la derecha */
+  align-items: flex-start; /* alineados arriba */
+  gap: 1.25rem 2rem; /* separación vertical y horizontal */
+  padding-bottom: 1.5rem; /* espacio sobre la línea */
+  border-bottom: 2px solid var(--eco-pino); /* línea verde pino bajo el encabezado */
+}
+
+.comprobante-marca {
+  display: flex; /* logotipo y texto en una fila */
+  align-items: center; /* centrados en vertical */
+  gap: 0.85rem; /* separación entre logotipo y texto */
+}
+
+.comprobante-marca svg {
+  width: 2.75rem; /* tamaño del logotipo */
+  height: 2.75rem; /* alto del logotipo (igual al ancho) */
+  color: var(--eco-pino); /* logotipo verde pino */
+  flex: none; /* no se deforma */
+}
+
+.comprobante-empresa {
+  display: block; /* en su propia línea */
+  font-size: 1.25rem; /* tamaño grande */
+  font-weight: 700; /* negrita */
+}
+
+.comprobante-modulo {
+  display: block; /* en su propia línea */
+  max-width: 17rem; /* se parte en dos líneas si es largo */
+  font-size: 0.8rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Bloque del código REC-AAAA-NNNNNN */
+.comprobante-codigo {
+  text-align: right; /* alineado a la derecha */
+}
+
+/* * "Comprobante de recepción" sobre el código */
+.comprobante-etiqueta {
+  display: block; /* en su propia línea */
+  font-size: 0.75rem; /* texto pequeño */
+  font-weight: 600; /* seminegrita */
+  letter-spacing: 0.08em; /* letras separadas */
+  text-transform: uppercase; /* en mayúsculas */
+  color: var(--eco-cobre); /* acento cobre */
+}
+
+.comprobante-numero {
+  display: block; /* en su propia línea */
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; /* letra de ancho fijo, como un código */
+  font-size: 1.6rem; /* código grande */
+  font-weight: 700; /* negrita */
+  letter-spacing: 0.02em; /* letras un poco separadas */
+  color: var(--eco-grafito); /* texto oscuro */
+}
+
+.comprobante-fecha {
+  display: block; /* en su propia línea */
+  font-size: 0.85rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Partes: Entregado por, Recibido por y Procedencia */
+.comprobante-partes {
+  display: grid; /* cuadrícula */
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 3 recuadros del mismo ancho */
+  gap: 1rem; /* separación entre recuadros */
+  margin: 1.5rem 0; /* espacio arriba y abajo */
+}
+
+.parte {
+  padding: 1rem 1.1rem; /* espacio interior */
+  border: 1px solid var(--eco-borde); /* borde gris claro */
+  border-radius: 0.6rem; /* esquinas redondeadas */
+}
+
+/* * "ENTREGADO POR", "RECIBIDO POR"... */
+.parte-titulo {
+  margin: 0 0 0.4rem; /* espacio con el nombre */
+  font-size: 0.72rem; /* texto pequeño */
+  font-weight: 600; /* seminegrita */
+  letter-spacing: 0.07em; /* letras separadas */
+  text-transform: uppercase; /* en mayúsculas */
+  color: var(--eco-piedra); /* gris */
+}
+
+.parte-nombre {
+  margin: 0 0 0.5rem; /* espacio con los datos */
+  font-weight: 650; /* nombre casi negrita */
+}
+
+/* * Datos de cada parte (Cédula/RUC, Teléfono...) */
+.parte-datos {
+  margin: 0; /* sin margen propio */
+  font-size: 0.82rem; /* texto pequeño */
+}
+
+.parte-datos > div {
+  display: flex; /* etiqueta y valor en una fila */
+  justify-content: space-between; /* etiqueta a la izquierda, valor a la derecha */
+  gap: 0.5rem; /* separación mínima */
+}
+
+.parte-datos dt {
+  font-weight: 400; /* etiqueta en peso normal */
+  color: var(--eco-piedra); /* gris */
+  white-space: nowrap; /* la etiqueta no se parte */
+}
+
+.parte-datos dd {
+  margin: 0; /* sin sangría */
+  text-align: right; /* valor alineado a la derecha */
+}
+
+@media (max-width: 767.98px) {
+  .comprobante-partes {
+    grid-template-columns: 1fr; /* en móviles, un recuadro debajo de otro */
+  }
+}
+
+/* * Bloques: Condiciones, Materiales recibidos y Documentos de respaldo */
+.comprobante-bloque {
+  margin-bottom: 1.5rem; /* espacio entre bloques */
+}
+
+.bloque-titulo {
+  display: flex; /* título y total en una fila */
+  align-items: center; /* centrados en vertical */
+  gap: 0.5rem; /* separación entre título y total */
+  margin: 0 0 0.6rem; /* espacio con el contenido */
+  font-size: 0.95rem; /* tamaño del título */
+  font-weight: 650; /* casi negrita */
+}
+
+.bloque-total {
+  min-width: 1.5rem; /* ancho mínimo */
+  padding: 0.05rem 0.45rem; /* espacio interior */
+  font-size: 0.75rem; /* texto pequeño */
+  text-align: center; /* número centrado */
+  border-radius: 999px; /* forma de píldora */
+  color: var(--eco-pino-oscuro); /* número verde pino oscuro */
+  background: var(--eco-salvia-claro); /* fondo salvia claro */
+}
+
+.bloque-texto {
+  margin: 0; /* sin margen propio */
+  font-size: 0.9rem; /* tamaño del texto */
+}
+
+.bloque-nota {
+  margin: 0.4rem 0 0; /* pequeño espacio arriba */
+  font-size: 0.78rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Tablas de materiales y documentos del comprobante */
+.tabla-comprobante {
+  --bs-table-border-color: #e6ebe8; /* líneas entre filas muy suaves */
+  margin: 0; /* sin margen inferior de Bootstrap */
+  font-size: 0.875rem; /* tamaño del texto */
+}
+
+.tabla-comprobante thead th {
+  padding: 0.55rem 0.75rem; /* espacio interior de los encabezados */
+  font-size: 0.72rem; /* texto pequeño */
+  font-weight: 600; /* seminegrita */
+  letter-spacing: 0.05em; /* letras separadas */
+  text-transform: uppercase; /* en mayúsculas */
+  color: var(--eco-piedra); /* gris */
+  background: #f7f9f8; /* fondo gris muy claro */
+}
+
+.tabla-comprobante tbody td {
+  padding: 0.65rem 0.75rem; /* espacio interior de cada celda */
+  vertical-align: middle; /* contenido centrado en vertical */
+}
+
+/* * Insignia "Peligroso" junto al nombre del material */
+.tabla-comprobante .celda-principal .insignia {
+  margin-left: 0.35rem; /* separada del nombre */
+  vertical-align: 0.05rem; /* alineada con el texto */
+}
+
+/* * Huella SHA-256 del PDF */
+.hash {
+  max-width: 14rem; /* ancho limitado: el código es largo */
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; /* letra de ancho fijo */
+  font-size: 0.7rem; /* texto muy pequeño */
+  color: var(--eco-piedra); /* gris */
+  word-break: break-all; /* se parte en varias líneas sin desbordarse */
+}
+
+/* * Aviso de materiales peligrosos bajo la tabla */
+.nota-peligro {
+  margin: 0.6rem 0 0; /* espacio con la tabla */
+  padding: 0.55rem 0.8rem; /* espacio interior */
+  font-size: 0.82rem; /* texto pequeño */
+  color: #7d3127; /* texto rojo teja */
+  background: #f6e9e6; /* fondo rosado muy claro */
+  border-radius: 0.5rem; /* esquinas redondeadas */
+}
+
+/* * Guion "—" cuando un dato no se registró */
+.sin-dato {
+  color: #a3ada8; /* gris claro */
+}
+
+/* * Firmas de quien entrega y quien recibe */
+.comprobante-firmas {
+  display: grid; /* cuadrícula */
+  grid-template-columns: 1fr 1fr; /* 2 firmas lado a lado */
+  gap: 3rem; /* separación entre firmas */
+  margin: 3rem 0 1.5rem; /* espacio para firmar a mano */
+}
+
+.firma {
+  display: flex; /* línea, nombre y rol apilados */
+  flex-direction: column; /* uno debajo de otro */
+  align-items: center; /* centrados */
+  text-align: center; /* texto centrado */
+}
+
+.firma-linea {
+  width: 100%; /* ocupa el ancho disponible */
+  max-width: 16rem; /* sin exceder este largo */
+  margin-bottom: 0.45rem; /* espacio con el nombre */
+  border-top: 1px solid var(--eco-grafito); /* línea oscura */
+}
+
+.firma-nombre {
+  font-size: 0.875rem; /* tamaño del nombre */
+  font-weight: 600; /* seminegrita */
+}
+
+.firma-rol {
+  font-size: 0.78rem; /* texto pequeño */
+  color: var(--eco-piedra); /* gris */
+}
+
+/* * Pie del comprobante (fecha de emisión y aviso) */
+.comprobante-pie {
+  padding-top: 1rem; /* espacio sobre el texto */
+  font-size: 0.75rem; /* texto pequeño */
+  text-align: center; /* centrado */
+  color: var(--eco-piedra); /* gris */
+  border-top: 1px solid var(--eco-borde); /* línea que lo separa */
+}
+
+/* * Comprobante en móviles */
+@media (max-width: 575.98px) {
+  .comprobante {
+    padding: 1.5rem 1.1rem; /* márgenes más pequeños */
+  }
+
+  .comprobante-codigo {
+    text-align: left; /* el código pasa a la izquierda, bajo la marca */
+  }
+
+  .comprobante-firmas {
+    grid-template-columns: 1fr; /* una firma debajo de otra */
+    gap: 2.5rem; /* espacio entre firmas */
+  }
+}
+
+/* =====================================================================
+   Detalle de un material y datos fijos de la edición
+   Copiados de los estilos del módulo real
+   ===================================================================== */
+
+.detalle-datos {
+  display: grid; 
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); 
+  gap: 0.9rem 1.5rem; 
+  margin: 0 0 1.5rem;
+}
+
+.detalle-datos dt,
+.datos-fijos dt {
+  font-size: 0.75rem; 
+  font-weight: 600; 
+  letter-spacing: 0.03em; 
+  text-transform: uppercase; 
+  color: var(--eco-piedra);
+}
+
+.detalle-datos dd,
+.datos-fijos dd {
+  margin: 0.15rem 0 0; 
+  overflow-wrap: anywhere;
+}
+
+.detalle-subtitulo {
+  display: flex; 
+  align-items: center; 
+  gap: 0.5rem; 
+  margin: 1.5rem 0 0.6rem; 
+  font-size: 1rem; 
+  font-weight: 600;
+}
+
+.tabla-detalle {
+  border: 1px solid var(--eco-borde); 
+  border-radius: var(--eco-radio);
+}
+
+.tabla-detalle .tabla-eco {
+  font-size: 0.875rem;
+}
+
+.datos-fijos {
+  display: grid; 
+  grid-template-columns: repeat(2, minmax(0, 1fr)); 
+  gap: 0.75rem 1rem; 
+  margin: 0 0 0.75rem; 
+  padding: 0.85rem 1rem; 
+  background: var(--eco-niebla); 
+  border: 1px solid var(--eco-borde); 
+  border-radius: var(--eco-radio);
+}
+
+@media (max-width: 575.98px) {
+  .datos-fijos {
     grid-template-columns: 1fr;
   }
 }
@@ -1710,50 +2285,110 @@ a.codigo:hover {
 }
 
 /* =====================================================================
-   Impresión del comprobante: una hoja A4
+   Impresión del comprobante: una hoja A4 (igual que el módulo real)
    ===================================================================== */
 
 @media print {
-  @page {
-    size: A4;
-    margin: 12mm;
-  }
-  body {
-    background: var(--eco-blanco);
-    font-size: 11px;
-  }
   .franja-demo,
   .barra-eco,
-  .no-imprimir,
   .toast-container {
-    display: none !important;
+    display: none !important; /* elementos propios de la demo */
   }
+}
+/* * Impresión: solo el comprobante, en una hoja A4 */
+@media print {
+  @page {
+    size: A4; /* tamaño de hoja */
+    margin: 14mm 14mm 16mm; /* márgenes: arriba, lados y abajo */
+  }
+
+  body,
+  .pagina-app {
+    background: #fff !important; /* fondo blanco, sin el gris de la pantalla */
+  }
+  
+  .no-imprimir,
+  .zona-avisos {
+    display: none !important; /* oculta barra, botones y avisos */
+  }
+
   .contenido-app {
-    padding: 0;
-    max-width: none;
+    padding: 0 !important; /* sin espacios de la pantalla */
+    max-width: none !important; /* usa todo el ancho de la hoja */
   }
+
   .comprobante {
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    max-width: none;
+    max-width: none; /* todó el ancho de la hoja */
+    padding: 0; /* los márgenes los pone @page */
+    border: 0; /* sin borde */
+    border-radius: 0; /* sin esquinas redondeadas */
+    box-shadow: none; /* sin sombra */
+    font-size: 9.5pt; /* tamaño de letra para papel */
   }
-  .comprobante-codigo .codigo {
-    font-size: 1.2rem;
+
+  /* * Espacios más compactos para que el comprobante quepa en una hoja */
+  .comprobante-encabezado {
+    padding-bottom: 0.9rem; /* menos espacio sobre la línea */
   }
+
+  .comprobante-numero {
+    font-size: 17pt; /* código algo más pequeño */
+  }
+
   .comprobante-partes {
-    margin: 0.9rem 0;
-    gap: 0.6rem;
+    grid-template-columns: repeat(3, 1fr); /* siempre 3 recuadros en la hoja */
+    gap: 0.6rem; /* menos separación */
+    margin: 1rem 0; /* menos espacio arriba y abajo */
   }
-  .tabla-eco > tbody td,
-  .tabla-eco > thead th {
-    padding: 0.35rem 0.5rem;
+
+  .parte {
+    padding: 0.65rem 0.75rem; /* menos espacio interior */
   }
-  .firmas {
-    margin: 2rem 2rem 1rem;
+
+  .comprobante-bloque {
+    margin-bottom: 1rem; /* menos espacio entre bloques */
   }
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  } /* conserva los colores */
+
+  .tabla-comprobante {
+    font-size: 8.5pt; /* tablas más compactas */
+  }
+
+  .tabla-comprobante thead th {
+    padding: 0.4rem 0.55rem; /* encabezados más compactos */
+  }
+
+  .tabla-comprobante tbody td {
+    padding: 0.45rem 0.55rem; /* celdas más compactas */
+  }
+
+  .hash {
+    font-size: 6.5pt; /* huella SHA-256 muy pequeña */
+    max-width: 15rem; /* un poco más ancha para usar menos líneas */
+  }
+
+  .comprobante-firmas {
+    grid-template-columns: 1fr 1fr; /* siempre 2 firmas lado a lado */
+    margin: 2.25rem 0 1rem; /* espacio suficiente para firmar */
+    break-inside: avoid; /* las firmas no se cortan entre dos hojas */
+  }
+
+  /* * Conserva los fondos de color al imprimir (el navegador los quita por defecto) */
+  .tabla-comprobante thead th,
+  .bloque-total,
+  .insignia,
+  .nota-peligro {
+    -webkit-print-color-adjust: exact; /* Chrome y Edge */
+    print-color-adjust: exact; /* estándar */
+  }
+
+  /* * Evita que un bloque, un recuadro o una fila se corten entre dos hojas */
+  .comprobante-bloque,
+  .parte,
+  tr {
+    break-inside: avoid; /* no se parten */
+  }
+  a {
+    color: inherit; /* los enlaces se imprimen como texto normal */
+    text-decoration: none; /* sin subrayado */
+  }
 }

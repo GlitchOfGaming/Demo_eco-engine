@@ -12,7 +12,6 @@
  *   - Seguridad del módulo real: límite de intentos de inicio de sesión,
  *     sesión que se revalida, cambio de contraseña con su política y
  *     trazabilidad de bajas (quién y cuándo).
- *   - Página «Avances del proyecto» para presentar el trabajo realizado.
  *
  * Diferencia con el módulo real: no hay servidor ni base de datos. Los datos
  * se guardan en el navegador (localStorage) y los PDF solo en memoria.
@@ -78,7 +77,7 @@
     mas: svg('<path d="M12 5v14M5 12h14"/>'),
     ver: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
     editar: svg('<path d="M4 20h4L19 9l-4-4L4 16v4Z"/>'),
-    eliminar: svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>'),
+    eliminar: svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/>'),
     reactivar: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/>'),
     desactivar: svg('<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>'),
     pdf: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>'),
@@ -89,7 +88,6 @@
     escudo: svg('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>'),
     almacen: svg('<path d="M3 9l9-5 9 5v10H3z"/><path d="M7 19v-6h10v6M7 16h10"/>'),
     sobre: svg('<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>'),
-    avances: svg('<path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/>'),
   };
 
   // ===================================================================
@@ -528,23 +526,9 @@
   /** Cierra la sesión y vuelve al inicio de sesión con el aviso del motivo. */
   function cerrarSesionPor(motivo) {
     guardarSesion(null);
-    let extra = "";
-    // Simulación de "usuario desactivado": se reactiva para poder seguir probando
-    if (motivo === "revocada" && bd.reactivarTrasSimulacion) {
-      const usuario = buscarPorId("usuarios", bd.reactivarTrasSimulacion);
-      if (usuario) usuario.activo = 1;
-      delete bd.reactivarTrasSimulacion;
-      guardar();
-      extra = "&demo=1";
-    }
-    if (motivo === "credencial" && bd.simulacionCredencial) {
-      delete bd.simulacionCredencial;
-      guardar();
-      extra = "&demo=1";
-    }
     if (elementoModal().classList.contains("show")) cerrarModal();
     $("#avisos").innerHTML = ""; // quita los avisos de la sesión anterior
-    history.replaceState(null, "", `#/?sesion=${motivo}${extra}`);
+    history.replaceState(null, "", `#/?sesion=${motivo}`);
     render();
   }
 
@@ -715,9 +699,7 @@
     const usuario = revision.usuario;
     const [pagina = "inicio", detalle] = partes;
     if (!usuario) {
-      // "Avances" también se puede ver sin iniciar sesión (para el público)
-      if (pagina === "avances") vistaAvancesPublica();
-      else vistaAcceso(parametros);
+      vistaAcceso(parametros);
       return;
     }
 
@@ -728,7 +710,6 @@
       inventario: () => vistaInventario(usuario, parametros),
       movimientos: () => vistaMovimientos(usuario, parametros),
       catalogos: () => (usuario.esAdministrador ? vistaCatalogos(usuario, detalle) : vistaRestringida()),
-      avances: () => vistaAvances(usuario),
     };
     const menu = pagina === "comprobante" ? "recepciones" : pagina;
     pintarEstructura(usuario, vistas[pagina] ? menu : "inicio");
@@ -743,7 +724,6 @@
       ["inventario", "Inventario", ICONO.inventario],
       ["movimientos", "Movimientos", ICONO.movimientos],
       ...(usuario.esAdministrador ? [["catalogos", "Catálogos", ICONO.catalogos]] : []),
-      ["avances", "Avances", ICONO.avances],
     ];
     const iniciales = usuario.nombre.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
     $("#raiz").innerHTML = `
@@ -809,12 +789,6 @@
     revocada: { tipo: "warning", texto: "Su usuario ya no tiene acceso al módulo. Comuníquese con el Administrador." },
     credencial: { tipo: "warning", texto: "Su contraseña cambió. Ingrese con la nueva contraseña." },
     cerrada: { tipo: "success", texto: "Sesión cerrada correctamente." },
-    intentos: { tipo: "info", texto: `Prueba del límite de intentos: escriba una contraseña incorrecta ${MAX_FALLOS} veces seguidas.` },
-  };
-  /** Nota adicional cuando el aviso viene de una simulación de la página Avances. */
-  const NOTAS_SIMULACION = {
-    revocada: "Simulación: en la demo el usuario se reactivó solo para que pueda seguir probando.",
-    credencial: "Simulación: la contraseña no cambió, ingrese con la misma de siempre.",
   };
   const ROLES_ACCESO = { admin: ADMIN, operador: OPERADOR };
 
@@ -886,9 +860,11 @@
         </div>
 
         <div class="acceso-demo" role="note">
-          <span><strong>Cuentas de la demo:</strong> <code>admin@ecoengine.local</code> · <code>operador@ecoengine.local</code> · contraseña <code>${CLAVE_DEMO}</code>
-            <button type="button" class="btn-enlace" data-rellenar>Rellenar</button></span>
-          <a class="btn btn-eco-secundario" href="#/avances">${ICONO.avances} Ver los avances del proyecto</a>
+          <p class="acceso-demo-texto"><strong>Cuentas de la demo</strong> · contraseña <code>${CLAVE_DEMO}</code></p>
+          <div class="acceso-demo-botones">
+            <button type="button" class="btn btn-eco-secundario" data-rellenar="admin">${ICONO.escudo}<span>Rellenar como Administrador<small>admin@ecoengine.local</small></span></button>
+            <button type="button" class="btn btn-eco-secundario" data-rellenar="operador">${ICONO.almacen}<span>Rellenar como Operador/Almacenero<small>operador@ecoengine.local</small></span></button>
+          </div>
         </div>
         <p class="acceso-pie">Acceso exclusivo para el personal autorizado de <span class="text-nowrap">Eco-engine</span>.</p>
       </main>`;
@@ -917,13 +893,17 @@
       campo.parentElement.querySelector(".invalid-feedback").textContent = mensaje;
     };
 
-    $("[data-rellenar]").addEventListener("click", () => {
-      const formulario = formularioDe(tarjeta.dataset.rol);
-      formulario.correo.value = tarjeta.dataset.rol === "admin" ? CUENTAS_DEMO[0].correo : CUENTAS_DEMO[1].correo;
+    // Botones de la demo: eligen el rol y rellenan su cuenta (el usuario solo pulsa «Iniciar sesión»)
+    $$("[data-rellenar]").forEach((boton) => boton.addEventListener("click", () => {
+      const clave = boton.dataset.rellenar;
+      cambiarRol(clave, false);
+      const formulario = formularioDe(clave);
+      formulario.correo.value = clave === "admin" ? CUENTAS_DEMO[0].correo : CUENTAS_DEMO[1].correo;
       formulario.clave.value = CLAVE_DEMO;
       $$(".is-invalid", formulario).forEach((c) => c.classList.remove("is-invalid"));
-      formulario.querySelector("[type=submit]").focus();
-    });
+      $(".acceso-alerta", formulario).hidden = true;
+      setTimeout(() => formulario.querySelector("[type=submit]").focus(), 350);
+    }));
 
     $$(".acceso-formulario", tarjeta).forEach((formulario) => {
       const { correo, clave } = formulario;
@@ -1018,8 +998,7 @@
     const motivo = parametros.get("sesion");
     if (MENSAJES_SESION[motivo]) {
       const { texto, tipo } = MENSAJES_SESION[motivo];
-      const nota = parametros.get("demo") === "1" && NOTAS_SIMULACION[motivo] ? `<div class="small mt-1">${NOTAS_SIMULACION[motivo]}</div>` : "";
-      mostrarAlerta(formularioDe(tarjeta.dataset.rol), escapar(texto) + nota, tipo);
+      mostrarAlerta(formularioDe(tarjeta.dataset.rol), escapar(texto), tipo);
     }
   }
 
@@ -1206,73 +1185,75 @@
       </div>
 
       <form id="formRecepcion" novalidate>
+        <div class="alert alert-danger alerta-errores" id="alertaErrores" role="alert" hidden></div>
         <div class="recepcion-grid">
-          <div>
-            <div class="alert alert-danger alerta-errores" id="alertaErrores" role="alert" hidden></div>
-
-            <section class="tarjeta-app tarjeta-cuerpo seccion-formulario">
-              <h2 class="seccion-titulo"><span class="seccion-numero">1</span>Datos de la entrega</h2>
-              <p class="seccion-ayuda">La procedencia define qué documentos se exigen.</p>
-              <div class="row g-3">
-                <div class="col-md-6">
+          <div class="recepcion-principal">
+            <fieldset class="seccion-form">
+              <legend class="seccion-titulo"><span class="seccion-numero">1</span>Datos de la entrega</legend>
+              <div class="campos-grid">
+                <div class="campo-2">
                   <label class="form-label" for="rProcedencia">Procedencia *</label>
                   <select class="form-select" id="rProcedencia" name="id_procedencia">${opciones(activos("procedencias").sort(porNombre), "")}</select>
                   <div class="invalid-feedback"></div>
                 </div>
-                <div class="col-md-6">
+                <div class="campo-2">
                   <label class="form-label" for="rOrigen">Origen <span class="opcional">(opcional)</span></label>
                   <input class="form-control" id="rOrigen" name="origen" maxlength="150" placeholder="Dirección o lugar de donde proviene">
                 </div>
-                <div class="col-md-6">
+                <div class="campo-2">
                   <label class="form-label" for="rNombre">Entregado por *</label>
                   <input class="form-control" id="rNombre" name="entregante_nombre" maxlength="150" placeholder="Nombres y apellidos o razón social">
                   <div class="invalid-feedback"></div>
                 </div>
-                <div class="col-sm-6 col-md-3">
+                <div>
                   <label class="form-label" for="rIdentificacion">Cédula o RUC *</label>
                   <input class="form-control" id="rIdentificacion" name="entregante_identificacion" inputmode="numeric" maxlength="13" placeholder="10 o 13 dígitos">
                   <div class="invalid-feedback"></div>
                 </div>
-                <div class="col-sm-6 col-md-3">
+                <div>
                   <label class="form-label" for="rTelefono">Teléfono <span class="opcional">(opcional)</span></label>
                   <input class="form-control" id="rTelefono" name="entregante_telefono" inputmode="tel" maxlength="10" placeholder="09XXXXXXXX">
                   <div class="invalid-feedback"></div>
                 </div>
-                <div class="col-12">
+                <div class="campo-4">
                   <label class="form-label" for="rCondiciones">Condiciones de recepción <span class="opcional">(opcional)</span></label>
                   <textarea class="form-control" id="rCondiciones" name="condiciones" rows="2" maxlength="255" placeholder="Ej. Material entregado en cajas selladas"></textarea>
                 </div>
               </div>
-              <p class="nota-sesion">Recibido por: <strong>${escapar(usuario.nombre)}</strong> (${usuario.rol}). Se registra automáticamente con su sesión.</p>
-            </section>
+              <p class="nota-receptor">Recibido por: <strong>${escapar(usuario.nombre)}</strong> (${usuario.rol}). Se registra automáticamente con su sesión.</p>
+            </fieldset>
 
-            <section class="tarjeta-app tarjeta-cuerpo seccion-formulario">
-              <h2 class="seccion-titulo"><span class="seccion-numero">2</span>Materiales recibidos</h2>
+            <fieldset class="seccion-form">
+              <legend class="seccion-titulo"><span class="seccion-numero">2</span>Materiales recibidos</legend>
               <p class="seccion-ayuda">Clasifique cada material por categoría, subcategoría y tipo. Si el material ya está en el inventario, puede sumarle esta entrega.</p>
-              <div id="filasMateriales"></div>
-              <div class="d-flex flex-wrap gap-3 align-items-center">
-                <button type="button" class="btn btn-eco-secundario btn-sm" data-agregar-material="nuevo">${ICONO.mas}Agregar material</button>
-                <button type="button" class="btn-enlace" data-agregar-material="sumar">Sumar a un material del inventario</button>
+              <div id="filasMateriales" class="lista-filas"></div>
+              <div class="acciones-seccion">
+                <button type="button" class="btn btn-eco-secundario btn-sm" data-agregar-material="nuevo">+ Agregar material</button>
+                <button type="button" class="btn btn-enlace btn-sm" data-agregar-material="sumar">Sumar a un material del inventario</button>
               </div>
-            </section>
+            </fieldset>
 
-            <section class="tarjeta-app tarjeta-cuerpo seccion-formulario">
-              <h2 class="seccion-titulo"><span class="seccion-numero">3</span>Documentos de respaldo</h2>
+            <fieldset class="seccion-form">
+              <legend class="seccion-titulo"><span class="seccion-numero">3</span>Documentos de respaldo</legend>
               <p class="seccion-ayuda">Archivos PDF de hasta 5 MB. Los documentos que exige la procedencia se agregan automáticamente.</p>
-              <div id="filasDocumentos"></div>
-              <button type="button" class="btn btn-eco-secundario btn-sm" data-agregar-documento>${ICONO.mas}Agregar documento</button>
-            </section>
+              <div id="filasDocumentos" class="lista-filas"></div>
+              <div class="acciones-seccion">
+                <button type="button" class="btn btn-eco-secundario btn-sm" data-agregar-documento>+ Agregar documento</button>
+              </div>
+            </fieldset>
           </div>
 
-          <aside class="recepcion-resumen">
+          <aside class="recepcion-resumen" aria-label="Resumen de la recepción">
             <div class="resumen-tarjeta">
               <h2 class="resumen-titulo">Resumen</h2>
-              <div class="resumen-fila"><span>Materiales</span><strong id="resMateriales">0</strong></div>
-              <div class="resumen-fila"><span>Material peligroso</span><strong id="resPeligroso">No</strong></div>
-              <div class="resumen-fila"><span>Documentos adjuntos</span><strong id="resDocumentos">0</strong></div>
-              <p class="resumen-subtitulo">Documentos exigidos</p>
-              <div id="resExigidos"></div>
-              <button type="submit" class="btn btn-eco w-100 py-2 mt-3" id="btnRegistrar">Registrar recepción</button>
+              <dl class="resumen-datos">
+                <div><dt>Materiales</dt><dd id="resMateriales">0</dd></div>
+                <div><dt>Material peligroso</dt><dd id="resPeligroso">No</dd></div>
+                <div><dt>Documentos adjuntos</dt><dd id="resDocumentos">0</dd></div>
+              </dl>
+              <h3 class="resumen-subtitulo">Documentos exigidos</h3>
+              <ul class="lista-exigidos" id="resExigidos"></ul>
+              <button type="submit" class="btn btn-eco w-100" id="btnRegistrar">Registrar recepción</button>
               <a class="btn btn-eco-secundario w-100 mt-2" href="#/recepciones">Cancelar</a>
               <p class="resumen-nota">Una vez registrada, la recepción y sus documentos no se pueden modificar.</p>
             </div>
@@ -1291,31 +1272,31 @@
       const error = (campo) => errores[`m${fila.uid}.${campo}`];
       const invalido = (campo) => (error(campo) ? "is-invalid" : "");
       const feedback = (campo) => `<div class="invalid-feedback">${escapar(error(campo) ?? "")}</div>`;
-      const cabecera = `<div class="fila-cabecera">
-          <strong>Material ${indice + 1}</strong>
-          <span class="fila-modo">${fila.modo === "sumar" ? "Suma a un material existente" : "Material nuevo"}</span>
+      const cabecera = `<div class="fila-encabezado">
+          <span class="fila-titulo">Material ${indice + 1}</span>
+          <span class="fila-modo">${fila.modo === "sumar" ? "Suma a un material del inventario" : "Material nuevo"}</span>
           <span data-insignia></span>
-          ${materiales.length > 1 ? `<button type="button" class="boton-accion boton-quitar" data-quitar-material="${fila.uid}" title="Quitar material" aria-label="Quitar material ${indice + 1}">${ICONO.cerrar}</button>` : ""}
+          ${materiales.length > 1 ? `<button type="button" class="boton-quitar" data-quitar-material="${fila.uid}" title="Quitar material" aria-label="Quitar material ${indice + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ""}
         </div>`;
 
       if (fila.modo === "sumar") {
         const existente = fila.id_registro ? detalleMaterial(buscarPorId("materiales", fila.id_registro)) : null;
-        return `<div class="fila-dinamica" data-material="${fila.uid}">${cabecera}
-          <div class="row g-3">
-            <div class="col-md-8">
+        return `<div class="fila fila-material" data-material="${fila.uid}">${cabecera}
+          <div class="campos-grid">
+            <div class="campo-4">
               <label class="form-label">Material del inventario *</label>
               <select class="form-select ${invalido("id_registro")}" data-campo="id_registro">
                 ${opciones(materialesInventario(), fila.id_registro, "Seleccione…", (m) => `#${m.id} · ${m.tipo.nombre} — ${m.subcategoria.nombre} (${cantidad(m.cantidad, m.unidad.abreviatura)})`)}
               </select>${feedback("id_registro")}
             </div>
-            <div class="col-md-4">
+            <div>
               <label class="form-label">Cantidad *</label>
               <div class="input-group has-validation">
                 <input class="form-control ${invalido("cantidad")}" data-campo="cantidad" inputmode="decimal" maxlength="12" placeholder="0,00" value="${escapar(fila.cantidad)}">
                 <span class="input-group-text">${existente?.unidad.abreviatura ?? "—"}</span>${feedback("cantidad")}
               </div>
             </div>
-            <div class="col-12">
+            <div class="campo-3">
               <label class="form-label">Observación <span class="opcional">(opcional)</span></label>
               <input class="form-control" data-campo="observacion" maxlength="255" value="${escapar(fila.observacion)}">
             </div>
@@ -1328,38 +1309,38 @@
         : [];
       const tipos = fila.id_subcategoria ? tiposActivos().filter((t) => t.id_subcategoria === Number(fila.id_subcategoria)).sort(porNombre) : [];
       const unidad = buscarPorId("unidades", fila.id_unidad);
-      return `<div class="fila-dinamica" data-material="${fila.uid}">${cabecera}
-        <div class="row g-3">
-          <div class="col-md-6">
+      return `<div class="fila fila-material" data-material="${fila.uid}">${cabecera}
+        <div class="campos-grid">
+          <div class="campo-2">
             <label class="form-label">Categoría *</label>
             <select class="form-select ${invalido("id_tipo")}" data-campo="id_categoria">${opciones(categorias, fila.id_categoria)}</select>
           </div>
-          <div class="col-md-6">
+          <div class="campo-2">
             <label class="form-label">Subcategoría *</label>
             <select class="form-select ${invalido("id_tipo")}" data-campo="id_subcategoria" ${fila.id_categoria ? "" : "disabled"}>${opciones(subcategorias, fila.id_subcategoria, fila.id_categoria ? "Seleccione…" : "Elija la categoría")}</select>
           </div>
-          <div class="col-md-6">
+          <div class="campo-2">
             <label class="form-label">Tipo de material *</label>
             <select class="form-select ${invalido("id_tipo")}" data-campo="id_tipo" ${fila.id_subcategoria ? "" : "disabled"}>
               ${opciones(tipos, fila.id_tipo, fila.id_subcategoria ? "Seleccione…" : "Elija la subcategoría", (t) => t.nombre + (t.peligroso ? " (peligroso)" : ""))}
             </select>${feedback("id_tipo")}
           </div>
-          <div class="col-6 col-md-3">
+          <div>
             <label class="form-label">Cantidad *</label>
             <div class="input-group has-validation">
               <input class="form-control ${invalido("cantidad")}" data-campo="cantidad" inputmode="decimal" maxlength="12" placeholder="0,00" value="${escapar(fila.cantidad)}">
               <span class="input-group-text" data-abreviatura>${unidad?.abreviatura ?? "—"}</span>${feedback("cantidad")}
             </div>
           </div>
-          <div class="col-6 col-md-3">
+          <div>
             <label class="form-label">Unidad *</label>
             <select class="form-select ${invalido("id_unidad")}" data-campo="id_unidad">${opciones(activos("unidades"), fila.id_unidad, "Seleccione…", (u) => `${u.nombre} (${u.abreviatura})`)}</select>${feedback("id_unidad")}
           </div>
-          <div class="col-md-4">
+          <div>
             <label class="form-label">Estado</label>
             <select class="form-select" data-campo="estado">${Object.entries(ESTADOS).map(([v, t]) => `<option value="${v}" ${fila.estado === v ? "selected" : ""}>${t}</option>`).join("")}</select>
           </div>
-          <div class="col-md-8">
+          <div class="campo-3">
             <label class="form-label">Observación <span class="opcional">(opcional)</span></label>
             <input class="form-control" data-campo="observacion" maxlength="255" value="${escapar(fila.observacion)}">
           </div>
@@ -1382,30 +1363,30 @@
     // ---- Documentos ----
     function htmlFilaDocumento(fila) {
       const error = errores[`d${fila.uid}`] || fila.error;
-      return `<div class="fila-dinamica" data-documento="${fila.uid}">
-        <div class="fila-documento">
+      return `<div class="fila fila-documento" data-documento="${fila.uid}">
+        <div class="documento-campos">
           <div>
             <label class="form-label">Tipo de documento *</label>
             <select class="form-select ${errores[`d${fila.uid}.tipo`] ? "is-invalid" : ""}" data-campo="id_tipo_documento">${opciones(activos("documentos").sort(porNombre), fila.id_tipo_documento)}</select>
             <div class="invalid-feedback">${escapar(errores[`d${fila.uid}.tipo`] ?? "")}</div>
           </div>
           <div>
-            <label class="form-label">Archivo PDF *</label>
-            <button type="button" class="selector-pdf ${fila.archivo ? "cargado" : ""} ${error ? "is-invalid" : ""}" data-elegir-pdf>
+            <span class="form-label d-block">Archivo PDF *</span>
+            <button type="button" class="selector-archivo ${fila.archivo ? "con-archivo" : ""} ${error ? "is-invalid" : ""}" data-elegir-pdf>
               ${ICONO.pdf}
-              <span class="nombre-pdf">${fila.archivo ? escapar(fila.archivo.name) : "Seleccionar PDF"}</span>
-              ${fila.archivo ? `<span class="detalle-pdf">${tamanoArchivo(fila.archivo.size)} · Cambiar</span>` : ""}
+              <span class="archivo-texto">${fila.archivo ? escapar(fila.archivo.name) : "Seleccionar PDF"}</span>
+              <span class="archivo-detalle">${fila.archivo ? tamanoArchivo(fila.archivo.size) : ""}</span>
             </button>
             <input type="file" accept="application/pdf,.pdf" hidden data-archivo>
             <div class="invalid-feedback ${error ? "d-block" : ""}">${escapar(error ?? "")}</div>
           </div>
-          <button type="button" class="boton-accion mb-1" data-quitar-documento="${fila.uid}" title="Quitar documento" aria-label="Quitar documento">${ICONO.cerrar}</button>
+          <button type="button" class="boton-quitar" data-quitar-documento="${fila.uid}" title="Quitar documento" aria-label="Quitar documento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
         </div></div>`;
     }
     function pintarDocumentos() {
       $("#filasDocumentos").innerHTML = documentos.length
         ? documentos.map(htmlFilaDocumento).join("")
-        : '<p class="nota mb-3">No hay documentos agregados.</p>';
+        : "";
       actualizarResumen();
     }
 
@@ -1419,21 +1400,22 @@
       });
       $("#resMateriales").textContent = materiales.length;
       $("#resPeligroso").textContent = peligroso ? "Sí" : "No";
-      $("#resPeligroso").classList.toggle("si", peligroso);
+      $("#resPeligroso").classList.toggle("texto-peligro", peligroso);
       $("#resDocumentos").textContent = documentos.filter((d) => d.archivo).length;
 
       const idProcedencia = formulario.id_procedencia.value;
       exigidosActuales = idProcedencia ? exigidos(idProcedencia, peligroso) : [];
       $("#resExigidos").innerHTML = !idProcedencia
-        ? '<p class="nota mb-0">Elija la procedencia para ver los documentos exigidos.</p>'
+        ? '<li class="exigido-vacio">Seleccione la procedencia para ver los documentos exigidos.</li>'
         : exigidosActuales.length
           ? exigidosActuales.map((d) => {
               const listo = documentos.some((f) => f.archivo && f.id_tipo_documento === String(d.id));
-              return `<div class="requisito ${listo ? "cumplido" : ""}">
-                <span>${escapar(d.nombre)}${d.solo_peligrosos ? "<small>Por material peligroso</small>" : ""}</span>
-                <span class="estado-requisito">${listo ? "Adjuntado" : "Pendiente"}</span></div>`;
+              return `<li class="${listo ? "cumple" : ""}">
+                <span class="exigido-nombre">${escapar(d.nombre)}</span>
+                <span class="exigido-estado">${listo ? "Adjuntado" : "Pendiente"}</span>
+                ${d.solo_peligrosos ? '<span class="exigido-motivo">Por material peligroso</span>' : ""}</li>`;
             }).join("")
-          : '<p class="nota mb-0">Esta procedencia no exige documentos.</p>';
+          : '<li class="exigido-vacio">Esta procedencia no tiene documentos obligatorios. Adjunte al menos un documento de respaldo.</li>';
     }
 
     /** Agrega una fila por cada documento exigido que todavía no esté en la lista. */
@@ -1640,76 +1622,124 @@
     const procedencia = buscarPorId("procedencias", r.id_procedencia);
     const receptor = buscarPorId("usuarios", r.id_usuario);
     document.title = `${r.codigo} · Comprobante · Eco-engine`;
+    const dato = (valor) => (valor ? escapar(valor) : '<span class="sin-dato">—</span>');
+    const hayPeligrosos = r.items.some((item) => buscarPorId("tipos", buscarPorId("materiales", item.id_registro).id_tipo).peligroso);
     vista().innerHTML = `
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-imprimir">
-        <a class="enlace-volver mb-0" href="#/recepciones">${ICONO.volver}Recepciones</a>
-        <div class="d-flex gap-2">
+      <div class="barra-comprobante no-imprimir">
+        <a class="enlace-volver" href="#/recepciones">${ICONO.volver}Recepciones</a>
+        <div class="encabezado-acciones">
           <a class="btn btn-eco-secundario" href="#/recepciones/nueva">Nueva recepción</a>
           <button type="button" class="btn btn-eco" data-imprimir>${ICONO.imprimir}Imprimir o guardar PDF</button>
         </div>
       </div>
-      ${parametros.get("nueva") ? `<div class="alert alert-exito no-imprimir">Se registró la recepción <strong>${r.codigo}</strong>. Puede imprimir el comprobante o guardarlo como PDF.</div>` : ""}
+      ${parametros.get("nueva") ? `<div class="alert alert-success no-imprimir" role="status">Se registró la recepción ${r.codigo}. Puede imprimir el comprobante o guardarlo como PDF.</div>` : ""}
 
       <article class="comprobante">
-        <header class="comprobante-cabecera">
+        <header class="comprobante-encabezado">
           <div class="comprobante-marca">
-            <span class="marca-icono">${ICONO.hoja}</span>
-            <div><strong>Eco-engine</strong><span>Módulo de Registro de Inventario de Materiales Reciclados</span></div>
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="1" y="1" width="46" height="46" rx="12" fill="currentColor"/>
+              <path d="M15 31c0-10 8-16 19-16-1 11-7 18-16 18-1.2 0-2.2-.6-3-2z" fill="#dfe8e3"/>
+              <path d="M15 33l10-10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <span class="comprobante-empresa">Eco-engine</span>
+              <span class="comprobante-modulo">Módulo de Registro de Inventario de Materiales Reciclados</span>
+            </div>
           </div>
           <div class="comprobante-codigo">
-            <small>Comprobante de recepción</small>
-            <span class="codigo">${r.codigo}</span>
-            <span>${fechaHora(r.fecha)}</span>
+            <span class="comprobante-etiqueta">Comprobante de recepción</span>
+            <span class="comprobante-numero">${r.codigo}</span>
+            <span class="comprobante-fecha">${fechaHora(r.fecha)}</span>
           </div>
         </header>
 
-        <div class="comprobante-partes">
-          <div class="parte"><small>Entregado por</small><strong>${escapar(r.entregante_nombre)}</strong>
-            <dl><dt>Cédula / RUC</dt><dd>${r.entregante_identificacion}</dd>${r.entregante_telefono ? `<dt>Teléfono</dt><dd>${escapar(r.entregante_telefono)}</dd>` : ""}</dl></div>
-          <div class="parte"><small>Recibido por</small><strong>${escapar(receptor.nombre)}</strong>
-            <dl><dt>Centro de acopio</dt><dd>Eco-engine</dd></dl><span class="celda-secundaria mt-1">${receptor.rol}</span></div>
-          <div class="parte"><small>Procedencia</small><strong>${escapar(procedencia.nombre)}</strong>
-            <dl><dt>Origen</dt><dd>${escapar(r.origen || "—")}</dd></dl></div>
-        </div>
+        <section class="comprobante-partes">
+          <div class="parte">
+            <h2 class="parte-titulo">Entregado por</h2>
+            <p class="parte-nombre">${escapar(r.entregante_nombre)}</p>
+            <dl class="parte-datos">
+              <div><dt>Cédula / RUC</dt><dd>${escapar(r.entregante_identificacion)}</dd></div>
+              <div><dt>Teléfono</dt><dd>${dato(r.entregante_telefono)}</dd></div>
+            </dl>
+          </div>
+          <div class="parte">
+            <h2 class="parte-titulo">Recibido por</h2>
+            <p class="parte-nombre">${escapar(receptor.nombre)}</p>
+            <dl class="parte-datos">
+              <div><dt>Centro de acopio</dt><dd>Eco-engine</dd></div>
+            </dl>
+          </div>
+          <div class="parte">
+            <h2 class="parte-titulo">Procedencia</h2>
+            <p class="parte-nombre">${escapar(procedencia.nombre)}</p>
+            <dl class="parte-datos">
+              <div><dt>Origen</dt><dd>${dato(r.origen)}</dd></div>
+            </dl>
+          </div>
+        </section>
 
-        ${r.condiciones ? `<h3>Condiciones de recepción</h3><p>${escapar(r.condiciones)}</p>` : ""}
+        ${r.condiciones ? `
+        <section class="comprobante-bloque">
+          <h2 class="bloque-titulo">Condiciones de recepción</h2>
+          <p class="bloque-texto">${escapar(r.condiciones)}</p>
+        </section>` : ""}
 
-        <h3>Materiales recibidos <span class="insignia insignia-neutra">${r.items.length}</span></h3>
-        <div class="table-responsive">
-          <table class="table tabla-eco">
-            <thead><tr><th>#</th><th>Material y clasificación</th><th class="text-end">Cantidad</th><th>Estado</th><th>Observación</th></tr></thead>
+        <section class="comprobante-bloque">
+          <h2 class="bloque-titulo">Materiales recibidos <span class="bloque-total">${r.items.length}</span></h2>
+          <table class="table tabla-comprobante">
+            <thead><tr>
+              <th scope="col" class="text-center">#</th><th scope="col">Material y clasificación</th>
+              <th scope="col" class="text-end">Cantidad</th><th scope="col">Estado</th><th scope="col">Observación</th>
+            </tr></thead>
             <tbody>${r.items.map((item, i) => {
               const m = detalleMaterial(buscarPorId("materiales", item.id_registro));
-              return `<tr><td>${i + 1}</td>
-                <td><span class="celda-principal">${escapar(m.tipo.nombre)}</span>${insigniaPeligroso(m.tipo.peligroso)}<span class="celda-secundaria">${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</span></td>
-                <td class="text-end cantidad">${cantidad(item.cantidad, m.unidad.abreviatura)}</td>
+              return `<tr>
+                <td class="text-center">${i + 1}</td>
+                <td>
+                  <span class="celda-principal">${escapar(m.tipo.nombre)}
+                    ${m.tipo.peligroso ? '<span class="insignia insignia-peligroso">Peligroso</span>' : ""}</span>
+                  <span class="celda-secundaria">${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</span>
+                </td>
+                <td class="text-end text-nowrap cantidad">${cantidad(item.cantidad, m.unidad.abreviatura)}</td>
                 <td>${insigniaEstado(item.estado ?? m.estado)}</td>
-                <td>${escapar(item.observacion || "—")}</td></tr>`;
+                <td>${dato(item.observacion)}</td>
+              </tr>`;
             }).join("")}</tbody>
           </table>
-        </div>
+          ${hayPeligrosos ? '<p class="nota-peligro">La recepción incluye material peligroso. Su tratamiento y disposición final corresponden a un gestor ambiental autorizado.</p>' : ""}
+        </section>
 
-        <h3>Documentos de respaldo <span class="insignia insignia-neutra">${r.documentos.length}</span></h3>
-        <div class="table-responsive">
-          <table class="table tabla-eco">
-            <thead><tr><th>Tipo</th><th>Archivo</th><th>Huella SHA-256</th><th class="no-imprimir"></th></tr></thead>
+        <section class="comprobante-bloque">
+          <h2 class="bloque-titulo">Documentos de respaldo <span class="bloque-total">${r.documentos.length}</span></h2>
+          <table class="table tabla-comprobante">
+            <thead><tr>
+              <th scope="col">Tipo</th><th scope="col">Archivo</th><th scope="col">Huella SHA-256</th>
+              <th scope="col" class="no-imprimir"><span class="visually-hidden">Acciones</span></th>
+            </tr></thead>
             <tbody>${r.documentos.map((d) => `<tr>
               <td>${escapar(buscarPorId("documentos", d.id_tipo_documento).nombre)}</td>
-              <td><span class="celda-principal">${escapar(d.nombre_original)}</span><span class="celda-secundaria">${tamanoArchivo(d.tamano)} · cargado el ${fechaHora(d.fecha)}</span></td>
-              <td><span class="huella">${d.hash}</span></td>
+              <td>
+                <span class="celda-principal">${escapar(d.nombre_original)}</span>
+                <span class="celda-secundaria">${tamanoArchivo(d.tamano)} · cargado el ${fechaHora(d.fecha)}</span>
+              </td>
+              <td class="hash"><span title="Huella SHA-256 del archivo">${d.hash}</span></td>
               <td class="text-end no-imprimir">${pdfEnMemoria.has(d.id)
                 ? `<a class="btn btn-eco-secundario btn-sm" href="${pdfEnMemoria.get(d.id)}" target="_blank" rel="noopener">Ver PDF</a>`
                 : `<button type="button" class="btn btn-eco-secundario btn-sm" data-pdf-demo>Ver PDF</button>`}</td>
             </tr>`).join("")}</tbody>
           </table>
-        </div>
-        <p class="nota mt-2">La huella SHA-256 permite comprobar que cada documento no se modificó después de su carga.</p>
+          <p class="bloque-nota">La huella SHA-256 permite comprobar que cada documento no se modificó después de su carga.</p>
+        </section>
 
-        <div class="firmas">
-          <div class="firma"><strong>${escapar(r.entregante_nombre)}</strong><span>Entregado por · ${r.entregante_identificacion}</span></div>
-          <div class="firma"><strong>${escapar(receptor.nombre)}</strong><span>Recibido por · Eco-engine</span></div>
-        </div>
-        <p class="comprobante-pie mb-0">Documento generado por el Módulo de Registro de Inventario de Materiales Reciclados de Eco-engine. La recepción y sus documentos no pueden modificarse una vez registrados.</p>
+        <section class="comprobante-firmas">
+          <div class="firma"><span class="firma-linea"></span><span class="firma-nombre">${escapar(r.entregante_nombre)}</span><span class="firma-rol">Entregado por · ${escapar(r.entregante_identificacion)}</span></div>
+          <div class="firma"><span class="firma-linea"></span><span class="firma-nombre">${escapar(receptor.nombre)}</span><span class="firma-rol">Recibido por · Eco-engine</span></div>
+        </section>
+        <footer class="comprobante-pie">
+          Documento generado por el Módulo de Registro de Inventario de Materiales Reciclados de Eco-engine.
+          La recepción y sus documentos no pueden modificarse una vez registrados.
+        </footer>
       </article>`;
 
     $("[data-imprimir]").addEventListener("click", () => window.print());
@@ -1759,7 +1789,7 @@
           </div>
           ${usuario.esAdministrador ? `<div class="form-check filtro-check">
             <input class="form-check-input" type="checkbox" id="iEliminados" name="eliminados" ${f.eliminados ? "checked" : ""}>
-            <label class="form-check-label" for="iEliminados">Mostrar también los materiales eliminados</label></div>` : ""}
+            <label class="form-check-label" for="iEliminados">Mostrar también los materiales dados de baja</label></div>` : ""}
         </form>
         <div class="table-responsive">
           <table class="table tabla-eco">
@@ -1800,9 +1830,9 @@
       $("#tabla").innerHTML = visibles.length
         ? visibles.map((m) => `<tr class="${m.activo ? "" : "fila-inactiva"}">
             <td class="numero-registro">${m.id}</td>
-            <td><button type="button" class="btn-enlace text-decoration-none text-reset" data-accion="ver" data-id="${m.id}"><span class="celda-principal">${escapar(m.tipo.nombre)}</span></button>${insigniaPeligroso(m.tipo.peligroso)}${m.activo ? "" : ' <span class="insignia insignia-inactivo">Eliminado</span>'}
+            <td><button type="button" class="btn-enlace text-decoration-none text-reset" data-accion="ver" data-id="${m.id}"><span class="celda-principal">${escapar(m.tipo.nombre)}</span></button>${insigniaPeligroso(m.tipo.peligroso)}${m.activo ? "" : ' <span class="insignia insignia-inactivo">Dado de baja</span>'}
               <span class="celda-secundaria">${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</span>
-              ${m.activo || !m.usuarioBaja ? "" : `<span class="celda-secundaria">Eliminado por ${escapar(m.usuarioBaja.nombre)} el ${fechaHora(m.fecha_baja)}</span>`}</td>
+              ${m.activo || !m.usuarioBaja ? "" : `<span class="celda-secundaria">Dado de baja por ${escapar(m.usuarioBaja.nombre)} el ${fechaHora(m.fecha_baja)}</span>`}</td>
             <td class="text-end cantidad">${cantidad(m.cantidad, m.unidad.abreviatura)}</td>
             <td>${insigniaEstado(m.estado)}</td>
             <td class="text-nowrap">${fechaCorta(m.fecha_ingreso)}</td>
@@ -1810,7 +1840,7 @@
             <td class="acciones-fila">
               ${botonAccion("ver", m.id, ICONO.ver, "Ver detalle")}
               ${m.activo
-                ? botonAccion("editar", m.id, ICONO.editar, "Editar") + botonAccion("eliminar", m.id, ICONO.eliminar, "Eliminar", true)
+                ? botonAccion("editar", m.id, ICONO.editar, "Editar") + botonAccion("eliminar", m.id, ICONO.eliminar, "Dar de baja", true)
                 : usuario.esAdministrador ? botonAccion("reactivar", m.id, ICONO.reactivar, "Reactivar") : ""}
             </td></tr>`).join("")
         : estadoVacio(7, "No hay materiales que coincidan con los filtros.");
@@ -1854,14 +1884,14 @@
       if (accion === "eliminar") {
         const m = detalleMaterial(registro);
         const ok = await confirmar({
-          titulo: "Eliminar material",
-          mensaje: `¿Eliminar <strong>#${m.id} · ${escapar(m.tipo.nombre)}</strong> del inventario? La eliminación es lógica: el registro y su historial se conservan para la trazabilidad${usuario.esAdministrador ? " y puede reactivarlo después" : ", y solo un administrador puede reactivarlo"}.`,
-          textoAceptar: "Eliminar", peligro: true,
+          titulo: `Dar de baja el material #${m.id}`,
+          mensaje: `«${escapar(m.tipo.nombre)}» dejará de mostrarse en el inventario y no podrá recibir salidas. ${m.cantidad > 0 ? `Aún tiene ${cantidad(m.cantidad, m.unidad.abreviatura)} en stock. ` : ""}Su historial y sus recepciones se conservan.`,
+          textoAceptar: "Dar de baja", peligro: true,
         });
         if (!ok) return;
         darDeBaja(registro, usuario);
         guardar();
-        notificar("Material eliminado del inventario.");
+        notificar("Se dio de baja el material. Su historial se conserva.");
         pintar();
       }
       if (accion === "reactivar") {
@@ -1893,12 +1923,12 @@
       titulo: `Material #${m.id} · ${escapar(m.tipo.nombre)}`,
       tamano: "modal-xl",
       cuerpo: `
-        ${m.activo ? "" : `<div class="alert alert-warning" role="status">Este material fue eliminado${m.usuarioBaja ? ` por <strong>${escapar(m.usuarioBaja.nombre)}</strong> el ${fechaHora(m.fecha_baja)}` : ""}. Solo se muestra como consulta; su historial se conserva.</div>`}
+        ${m.activo ? "" : `<div class="alert alert-warning" role="status">Este material fue dado de baja${m.usuarioBaja ? ` por <strong>${escapar(m.usuarioBaja.nombre)}</strong> el ${fechaHora(m.fecha_baja)}` : ""}. Solo se muestra como consulta; su historial se conserva.</div>`}
         <dl class="detalle-datos">
           <div><dt>Tipo de material</dt><dd>${escapar(m.tipo.nombre)}${insigniaPeligroso(m.tipo.peligroso)}</dd></div>
           <div><dt>Clasificación</dt><dd>${escapar(m.categoria.nombre)} › ${escapar(m.subcategoria.nombre)}</dd></div>
           <div><dt>Stock actual</dt><dd class="cantidad">${cantidad(m.cantidad, m.unidad.abreviatura)}</dd></div>
-          <div><dt>Estado</dt><dd>${insigniaEstado(m.estado)}${m.activo ? "" : ' <span class="insignia insignia-inactivo">Eliminado</span>'}</dd></div>
+          <div><dt>Estado</dt><dd>${insigniaEstado(m.estado)}${m.activo ? "" : ' <span class="insignia insignia-inactivo">Dado de baja</span>'}</dd></div>
           <div><dt>Fecha de ingreso</dt><dd>${fechaCorta(m.fecha_ingreso)}</dd></div>
           <div><dt>Origen</dt><dd>${escapar(m.origen || "—")}</dd></div>
           <div><dt>Unidad de medida</dt><dd>${escapar(m.unidad.nombre)} (${m.unidad.abreviatura})</dd></div>
@@ -2518,208 +2548,6 @@
       cerrarModal();
       notificar("La contraseña se actualizó correctamente.");
     });
-  }
-
-  // ===================================================================
-  // Vista: avances del proyecto (para el jurado y el público)
-  // ===================================================================
-
-  /** Etapas del proyecto, en orden. */
-  const ETAPAS = [
-    { titulo: "Base de datos y reglas del negocio",
-      texto: "Modelo relacional en MariaDB con 13 tablas: roles y usuarios, clasificación de RAEE en tres niveles, procedencias, tipos de documento y las reglas que dicen qué documento se exige en cada caso.",
-      puntos: ["Clasificación categoría › subcategoría › tipo, con marca de material peligroso", "10 reglas de documentos: siempre o solo con material peligroso"],
-      enlaces: [["#/catalogos/reglas", "Ver reglas de documentos", true]] },
-    { titulo: "Módulo web con dos roles",
-      texto: "Aplicación en PHP (MVC propio) con API JSON y una interfaz en JavaScript y Bootstrap 5.3.9, con roles Administrador y Operador/Almacenero.",
-      puntos: ["Recepciones con entregante, varios materiales y documentos PDF verificados con huella SHA-256", "Comprobante con código único REC-AAAA-NNNNNN", "Inventario con historial, salidas con control de stock y catálogos"],
-      enlaces: [["#/recepciones/nueva", "Registrar una recepción"], ["#/inventario", "Ver el inventario"]] },
-    { titulo: "Scripts de apoyo",
-      texto: "Herramientas en Python y Windows para trabajar con el módulo sin tocar la base de datos a mano.",
-      puntos: ["Generador de datos de prueba realistas (Faker)", "Reporte del inventario en Excel (openpyxl)", "Respaldo de la base de datos con un doble clic"] },
-    { titulo: "Ajustes del modelo y acta de entrega-recepción",
-      texto: "La migración 014 refuerza la trazabilidad, y el acta formaliza la entrega de los RAEE.",
-      puntos: ["Vista de conciliación de stock: compara el stock con la suma de entradas y salidas", "Bajas con quién y cuándo (fecha_baja e id_usuario_baja)", "Nombres únicos por subcategoría y abreviaturas únicas", "Plantilla Word del acta de entrega-recepción de RAEE"],
-      enlaces: [["#/inventario?eliminados=1", "Ver una baja con quién y cuándo", true]] },
-    { titulo: "Auditoría de seguridad", reciente: true,
-      texto: "Revisión completa del código: se encontraron 8 problemas, cada uno se confirmó con una prueba antes de corregirlo y se volvió a probar después.",
-      enlaces: [["#seguridad", "Ver las 8 mejoras"]] },
-    { titulo: "Instalador para el programador", reciente: true,
-      texto: "Un solo archivo, instalar.bat, deja el módulo funcionando en un equipo nuevo con XAMPP y Python.",
-      enlaces: [["#instalador", "Ver los 4 pasos"]] },
-  ];
-
-  /** Las 8 mejoras de la auditoría. "probar" indica cómo verla en la demo. */
-  const MEJORAS = [
-    { codigo: "H1", titulo: "Archivos internos protegidos",
-      antes: "Desde el navegador se podían descargar los scripts SQL, la carpeta .git y documentos internos.",
-      ahora: "Apache bloquea esas carpetas y tipos de archivo (403/404). Solo la aplicación es pública." },
-    { codigo: "H2", titulo: "La sesión se revalida en cada acción",
-      antes: "Un usuario desactivado, o cuya contraseña cambió, seguía trabajando con su sesión abierta.",
-      ahora: "Cada acción comprueba que el usuario siga activo y que su contraseña no haya cambiado. La sesión dura como máximo 8 horas y se cierra tras 30 minutos sin actividad.",
-      probar: [["revocada", "Simular: el Administrador desactiva a este usuario"], ["credencial", "Simular: la contraseña cambió en otro equipo"], ["expirada", "Simular: 30 minutos sin actividad"]] },
-    { codigo: "H3", titulo: "Contraseñas iniciales propias",
-      antes: "Todas las instalaciones traían las mismas contraseñas de ejemplo.",
-      ahora: "El instalador pide definir una contraseña para cada usuario, sin mostrarla, y exige la política: 8 caracteres o más, mayúscula, minúscula, número y símbolo.",
-      probar: [["clave", "Probar: cambiar contraseña con la misma política"]] },
-    { codigo: "H4", titulo: "Límite de intentos de inicio de sesión",
-      antes: "Se podían probar contraseñas sin límite hasta adivinar una.",
-      ahora: `Tras ${MAX_FALLOS} intentos fallidos, el correo queda bloqueado 15 minutos, aunque después se escriba la contraseña correcta.`,
-      probar: [["intentos", "Probar en el inicio de sesión"]] },
-    { codigo: "H5", titulo: "Textos mostrados como texto (XSS)",
-      antes: "Un nombre con código HTML en un catálogo alteraba los botones de la pantalla.",
-      ahora: "Todo texto que escribe un usuario se muestra tal cual, sin interpretarse como código.",
-      probar: [["xss", "Probar en Catálogos › Unidades", true]] },
-    { codigo: "H6", titulo: "El Excel no ejecuta fórmulas",
-      antes: "Un dato que empezaba con «=» se convertía en una fórmula al abrir el reporte.",
-      ahora: "El reporte guarda esos datos como texto: se ven, pero no se ejecutan." },
-    { codigo: "H7", titulo: "Modo producción por defecto",
-      antes: "La plantilla de configuración venía en modo desarrollo y mostraba detalles internos de los errores.",
-      ahora: "La plantilla y el instalador dejan el módulo en modo producción: el usuario ve un mensaje claro y el detalle queda en el registro." },
-    { codigo: "H8", titulo: "Peticiones de otras páginas y envíos enormes",
-      antes: "Otra página web podía enviar acciones usando la sesión abierta, y se aceptaban envíos de cualquier tamaño.",
-      ahora: "Se rechazan los cambios que vienen de otro sitio (403) y los envíos de más de 1 MB (413)." },
-  ];
-
-  const PASOS_INSTALADOR = [
-    ["Revisa los requisitos", "PHP 8.1 o superior con sus extensiones, MariaDB, Apache, Python y pip. No modifica nada."],
-    ["Instala las librerías de Python", "Faker y openpyxl, desde requirements.txt."],
-    ["Crea la configuración", "backend\\.env en modo producción, con la contraseña de la base pedida sin mostrarla."],
-    ["Crea la base de datos", "14 migraciones, datos iniciales, contraseñas propias y el usuario eco_user solo con SELECT, INSERT, UPDATE y SHOW VIEW."],
-  ];
-
-  function contenidoAvances(usuario) {
-    const enlaceEtapa = ([href, texto, soloAdmin]) => {
-      if (href.startsWith("#") && !href.startsWith("#/")) return `<a class="btn btn-eco-secundario btn-sm" href="${href}" data-saltar="${href.slice(1)}">${texto}</a>`;
-      if (!usuario) return "";
-      if (soloAdmin && !usuario.esAdministrador) return `<span class="solo-real">${texto}: ingrese como Administrador</span>`;
-      return `<a class="btn btn-eco-secundario btn-sm" href="${href}">${texto}</a>`;
-    };
-    const botonProbar = ([accion, texto, soloAdmin]) => {
-      if (accion !== "intentos" && !usuario) return `<span class="solo-real">Inicie sesión para probarlo</span>`;
-      if (soloAdmin && !usuario.esAdministrador) return `<span class="solo-real">Se prueba como Administrador</span>`;
-      return `<button type="button" class="btn btn-eco-secundario" data-probar="${accion}">${texto}</button>`;
-    };
-
-    return `
-      <div class="encabezado-pagina">
-        <div>
-          <p class="encabezado-fecha">Eco-engine · Módulo de Registro de Inventario de Materiales Reciclados</p>
-          <h1 class="encabezado-titulo">Avances del proyecto</h1>
-          <p class="encabezado-texto">Qué se construyó, cómo se protegió y cómo se instala. Los botones llevan a la parte de esta demo donde se puede ver cada avance.</p>
-        </div>
-      </div>
-
-      <div class="avances-cifras">
-        <div class="cifra"><strong>13 + 1</strong><span>tablas y una vista en MariaDB</span></div>
-        <div class="cifra"><strong>14</strong><span>migraciones de la base de datos</span></div>
-        <div class="cifra"><strong>10</strong><span>reglas de documentos exigidos</span></div>
-        <div class="cifra"><strong>8</strong><span>mejoras de seguridad verificadas</span></div>
-        <div class="cifra"><strong>4</strong><span>pasos del instalador</span></div>
-      </div>
-
-      <section class="avances-seccion" aria-labelledby="tituloEtapas">
-        <h2 class="avances-titulo" id="tituloEtapas">Cómo avanzó el proyecto</h2>
-        <p class="avances-texto">Las etapas en el orden en que se construyeron. Las dos últimas son las más recientes.</p>
-        <ol class="linea-tiempo">
-          ${ETAPAS.map((e, i) => `
-            <li class="etapa ${e.reciente ? "etapa-reciente" : ""}">
-              <span class="etapa-numero">${i + 1}</span>
-              <div class="etapa-cuerpo">
-                <h3>${e.titulo}${e.reciente ? '<span class="etiqueta-reciente">Nuevo</span>' : ""}</h3>
-                <p>${e.texto}</p>
-                ${e.puntos ? `<ul>${e.puntos.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
-                ${e.enlaces ? `<div class="etapa-enlaces">${e.enlaces.map(enlaceEtapa).join("")}</div>` : ""}
-              </div>
-            </li>`).join("")}
-        </ol>
-      </section>
-
-      <section class="avances-seccion" id="seguridad" aria-labelledby="tituloSeguridad">
-        <h2 class="avances-titulo" id="tituloSeguridad">Auditoría de seguridad: 8 mejoras</h2>
-        <p class="avances-texto">Cada problema se comprobó primero en el módulo real, después se corrigió y se volvió a probar. Las que dependen del servidor (Apache, PHP o el Excel) se verifican en el módulo real; las demás se pueden probar aquí mismo.</p>
-        <div class="seguridad-grid">
-          ${MEJORAS.map((m) => `
-            <article class="mejora">
-              <div class="mejora-cabecera"><span class="mejora-numero">${m.codigo}</span><h3>${m.titulo}</h3></div>
-              <p class="mejora-antes"><strong>Antes</strong>${m.antes}</p>
-              <p class="mejora-ahora"><strong>Ahora</strong>${m.ahora}</p>
-              <div class="mejora-pie">${m.probar ? m.probar.map(botonProbar).join("") : '<span class="solo-real">Se verifica en el módulo real (servidor)</span>'}</div>
-            </article>`).join("")}
-        </div>
-      </section>
-
-      <section class="avances-seccion" id="instalador" aria-labelledby="tituloInstalador">
-        <h2 class="avances-titulo" id="tituloInstalador">Instalador: <code>instalar.bat</code></h2>
-        <p class="avances-texto">Se ejecuta con un doble clic en la carpeta del proyecto. Se puede volver a ejecutar sin riesgo: no reemplaza la configuración ni borra una base de datos existente.</p>
-        <div class="pasos-instalador">
-          ${PASOS_INSTALADOR.map(([t, d]) => `<div class="paso-instalador"><h3>${t}</h3><p>${escapar(d)}</p></div>`).join("")}
-        </div>
-      </section>`;
-  }
-
-  /** Acciones de los botones "Probar" de la página Avances. */
-  function probarMejora(accion, usuario) {
-    if (accion === "intentos") {
-      guardarSesion(null);
-      history.replaceState(null, "", "#/?sesion=intentos");
-      render();
-      return;
-    }
-    if (!usuario) return;
-    const registro = buscarPorId("usuarios", usuario.id);
-    if (accion === "revocada") {
-      registro.activo = 0;
-      bd.reactivarTrasSimulacion = registro.id;
-      guardar();
-    }
-    if (accion === "credencial") {
-      registro.clave_version += 1;
-      bd.simulacionCredencial = true;
-      guardar();
-    }
-    if (accion === "expirada") {
-      const sesion = leerSesion();
-      guardarSesion({ ...sesion, actividad: Date.now() - INACTIVIDAD_MAXIMA - 1000 });
-    }
-    if (accion === "clave") { abrirCambioClave(usuario); return; }
-    if (accion === "xss") {
-      location.hash = "#/catalogos/unidades";
-      setTimeout(() => notificar("Cree una unidad con el nombre <b>PRUEBA</b>: se verá como texto, sin negrita y sin alterar los botones.", "info"), 300);
-      return;
-    }
-    render(); // la revalidación detecta el cambio y cierra la sesión con su aviso
-  }
-
-  function pintarAvances(contenedor, usuario) {
-    contenedor.innerHTML = contenidoAvances(usuario);
-    contenedor.addEventListener("click", (evento) => {
-      const boton = evento.target.closest("[data-probar]");
-      if (boton) probarMejora(boton.dataset.probar, usuario);
-      const salto = evento.target.closest("[data-saltar]");
-      if (salto) {
-        evento.preventDefault();
-        document.getElementById(salto.dataset.saltar)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    });
-  }
-
-  function vistaAvances(usuario) {
-    pintarAvances(vista(), usuario);
-  }
-
-  /** Avances sin iniciar sesión: barra sencilla con el botón para ingresar. */
-  function vistaAvancesPublica() {
-    $("#raiz").innerHTML = `
-      <nav class="barra-eco">
-        <div class="container-xl barra-publica">
-          <a class="marca" href="#/"><span class="marca-icono">${ICONO.hoja}</span>Eco-engine</a>
-          <a class="btn btn-eco" href="#/">Iniciar sesión</a>
-        </div>
-      </nav>
-      <main class="container-xl contenido-app" id="vista"></main>`;
-    pintarAvances(vista(), null);
-    window.scrollTo(0, 0);
   }
 
   // ===================================================================
